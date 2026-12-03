@@ -95,6 +95,12 @@ export default async function CheckupPage() {
   const carMax = income * 12;
   const carMonthly = income * 0.15;
   const fiNumber = expense * 300;
+  const carPrice = s.targetCarPrice ?? carMax;
+  // 房子：每月供期不超过收入 30%（扣掉已有的还款），35 年、利率约 4.2% 估算；银行最多借 90%
+  const houseMonthly = Math.max(0, income * 0.3 - debt);
+  const r = 0.042 / 12;
+  const houseLoan = houseMonthly * ((1 - Math.pow(1 + r, -420)) / r);
+  const housePrice = houseLoan / 0.9;
   const houseReady = emergencyFund.isFunded && dsr <= 0.4 && saveRate >= 0.2;
 
   return (
@@ -183,7 +189,8 @@ export default async function CheckupPage() {
           <Panel className="divide-y divide-white/[0.06] px-4">
             <Stat label="车价最多" value={rm(carMax)} hint="一年的收入" />
             <Stat label="每月车贷最多" value={rm(carMonthly)} hint="收入的 15%" />
-            <Stat label="首付准备" value={rm((s.targetCarPrice ?? carMax) * 0.2)} hint="车价的 20%，贷款不超过 7 年" />
+            <Stat label="首付最少" value={rm(carPrice * 0.1)} hint="车价的 10%（法律规定，银行最多借 90%）" />
+            <Stat label="首付建议" value={rm(carPrice * 0.2)} hint="付 20% 少很多利息 · 贷款最长 9 年，建议 ≤ 7 年" />
             {s.targetCarPrice !== null && (
               <Stat
                 label={`你想买的 ${rm(s.targetCarPrice)}`}
@@ -209,6 +216,11 @@ export default async function CheckupPage() {
                 </li>
               ))}
             </ul>
+            <div className="mt-4 divide-y divide-white/[0.06] border-t border-white/[0.06]">
+              <Stat label="房价大约负担到" value={rm(housePrice)} hint="每月供期 ≤ 收入 30%，35 年，利率约 4.2%" />
+              <Stat label="首付最少" value={rm(housePrice * 0.1)} hint="房价的 10%（第 3 间起要 30%）" />
+              <Stat label="另外准备" value={rm(housePrice * 0.04)} hint="律师费、估价、印花税等，约 3–5%" />
+            </div>
           </Panel>
 
           <SectionLabel>财务自由要多少钱</SectionLabel>
