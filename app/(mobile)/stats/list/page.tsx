@@ -95,7 +95,7 @@ export default async function MonthListPage({ searchParams }: { searchParams: Pr
   // 按商家 / 来源
   const byPlace = new Map<string, { amount: number; count: number }>();
   for (const t of list) {
-    const name = placeName(t.merchant || t.note);
+    const name = t.merchant || t.note ? placeName(t.merchant || t.note) : `（没写名字的${catById.get(t.category_id)?.label_zh ?? "其他"}）`;
     const cur = byPlace.get(name) ?? { amount: 0, count: 0 };
     byPlace.set(name, { amount: cur.amount + Number(t.amount), count: cur.count + 1 });
   }
