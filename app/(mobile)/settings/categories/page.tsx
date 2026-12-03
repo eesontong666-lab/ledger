@@ -48,8 +48,9 @@ export default async function CategoriesPage() {
                     {locked ? (
                       <span className="text-[11px] text-white/30">内置</span>
                     ) : (
-                      <div className="w-20 [&_button]:!py-2 [&_button]:!text-xs [&_form]:!mt-0">
+                      <div className="shrink-0">
                         <DeleteButton
+                          compact
                           action={deleteCategory.bind(null, c.id)}
                           label="删除"
                           confirmText={
