@@ -4,6 +4,7 @@ import { addLiabilityEntry, deleteMobileAccount, updateMobileAccount } from "@/l
 import { LIABILITY_EMOJI, dayHeading, monthRange, rm, todayISO } from "@/lib/mobile";
 import { BackHeader, Panel, SectionLabel, fieldClass } from "@/components/mobile/ui";
 import { EditAccount } from "@/components/mobile/EditAccount";
+import { typeOptions } from "@/lib/accountTypes";
 import { DeleteButton } from "@/components/mobile/DeleteButton";
 
 export default async function DebtDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -11,7 +12,7 @@ export default async function DebtDetailPage({ params }: { params: Promise<{ id:
   const supabase = await createClient();
   const { start, end, month } = monthRange();
 
-  const [{ data: debt }, { data: entries }] = await Promise.all([
+  const [{ data: debt }, { data: entries }, { data: groups }] = await Promise.all([
     supabase.from("liabilities").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("liability_entries")
@@ -20,6 +21,7 @@ export default async function DebtDetailPage({ params }: { params: Promise<{ id:
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(200),
+    supabase.from("account_groups").select("id, name, icon").order("sort_order").order("created_at"),
   ]);
   if (!debt) notFound();
 
@@ -89,6 +91,8 @@ export default async function DebtDetailPage({ params }: { params: Promise<{ id:
         name={debt.name}
         balance={Number(debt.balance)}
         balanceLabel="目前欠款 RM"
+        type="liability"
+        typeOptions={typeOptions(groups ?? [])}
       />
 
       <SectionLabel>变动记录</SectionLabel>

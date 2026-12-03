@@ -159,21 +159,44 @@ export async function updateTransactionCategory(id: string, formData: FormData) 
 
 export async function createMobileAccount(formData: FormData) {
   const { supabase, user } = await requireUser();
-  const kind = String(formData.get("kind"));
+  const type = String(formData.get("kind"));
   const name = String(formData.get("name") ?? "").trim();
   const balance = Number(String(formData.get("balance") ?? "0").replace(/,/g, "")) || 0;
   if (!name) throw new Error("请填写名称");
 
   const { error } =
-    kind === "liability"
+    type === "liability"
       ? await supabase.from("liabilities").insert({ user_id: user.id, name, category: "credit_card", balance })
       : await supabase.from("assets").insert({
           user_id: user.id,
           name,
-          category: kind === "investment" ? "investment" : "savings",
           balance,
+          category: type === "investment" ? "investment" : "savings",
+          group_id: type.startsWith("g:") ? type.slice(2) : null,
         });
   if (error) throw new Error(error.message);
+  revalidateMobile();
+}
+
+/** 自己加一个账户类型（账户页会多一组） */
+export async function createAccountGroup(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const name = String(formData.get("name") ?? "").trim().slice(0, 16);
+  const rawIcon = String(formData.get("icon") ?? "").trim();
+  const icon = rawIcon ? [...new Intl.Segmenter().segment(rawIcon)][0].segment : "🗂️";
+  if (!name) throw new Error("请填类型名称");
+  const { error } = await supabase.from("account_groups").insert({ user_id: user.id, name, icon });
+  if (error) throw new Error(error.message);
+  revalidatePath("/settings/account-types");
+  revalidateMobile();
+}
+
+/** 删掉自建的账户类型；里面的账户会回到「银行账户」 */
+export async function deleteAccountGroup(id: string) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("account_groups").delete().eq("id", id).eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/settings/account-types");
   revalidateMobile();
 }
 
@@ -229,27 +252,75 @@ export async function deleteCategory(id: string) {
 }
 
 /** 改名称 / 直接改余额（银行账户、投资、负债都用这个） */
-export async function updateMobileAccount(kind: "asset" | "liability", id: string, formData: FormData) {
+/**
+ * 改账户的名称、金额、类型。类型可以在银行账户 / 投资 / 自建类型 / 信用卡负债之间换。
+ * 资产换成负债（或反过来）要搬到另一张表，会有新的网址，所以回传 redirectTo 让页面跳过去。
+ */
+export async function updateMobileAccount(
+  kind: "asset" | "liability",
+  id: string,
+  formData: FormData,
+): Promise<{ redirectTo?: string }> {
   const { supabase, user } = await requireUser();
   const name = String(formData.get("name") ?? "").trim();
   const balance = Number(String(formData.get("balance") ?? "").replace(/,/g, ""));
+  const type = String(formData.get("type") ?? (kind === "liability" ? "liability" : ""));
   if (!name || !Number.isFinite(balance)) throw new Error("请填写名称和金额");
+  const now = new Date().toISOString();
 
-  const table = kind === "liability" ? "liabilities" : "assets";
-  // 银行账户和投资可以互换（建错类型时用）
-  const category = String(formData.get("category") ?? "");
-  const changes =
-    kind === "asset" && ["cash", "savings", "investment", "property", "other_asset"].includes(category)
-      ? { name, balance, category: category as "cash" | "savings" | "investment" | "property" | "other_asset" }
-      : { name, balance };
-  const { error } = await supabase
-    .from(table)
-    .update({ ...changes, updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("user_id", user.id);
+  // 资产 → 负债
+  if (kind === "asset" && type === "liability") {
+    const { data: created, error } = await supabase
+      .from("liabilities")
+      .insert({ user_id: user.id, name, balance, category: "credit_card" })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    await supabase.from("assets").delete().eq("id", id).eq("user_id", user.id);
+    revalidateMobile();
+    return { redirectTo: `/debts/${created.id}` };
+  }
+  // 负债 → 资产
+  if (kind === "liability" && type && type !== "liability") {
+    const { data: created, error } = await supabase
+      .from("assets")
+      .insert({
+        user_id: user.id,
+        name,
+        balance,
+        category: type === "investment" ? "investment" : "savings",
+        group_id: type.startsWith("g:") ? type.slice(2) : null,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    await supabase.from("liabilities").delete().eq("id", id).eq("user_id", user.id);
+    revalidateMobile();
+    return { redirectTo: `/accounts/${created.id}` };
+  }
+
+  const { error } =
+    kind === "liability"
+      ? await supabase.from("liabilities").update({ name, balance, updated_at: now }).eq("id", id).eq("user_id", user.id)
+      : await supabase
+          .from("assets")
+          .update({
+            name,
+            balance,
+            updated_at: now,
+            ...(type
+              ? {
+                  category: type === "investment" ? ("investment" as const) : ("savings" as const),
+                  group_id: type.startsWith("g:") ? type.slice(2) : null,
+                }
+              : {}),
+          })
+          .eq("id", id)
+          .eq("user_id", user.id);
   if (error) throw new Error(error.message);
   revalidateMobile();
   revalidatePath(kind === "liability" ? `/debts/${id}` : `/accounts/${id}`);
+  return {};
 }
 
 export async function deleteMobileAccount(kind: "asset" | "liability", id: string) {

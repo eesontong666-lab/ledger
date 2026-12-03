@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { fieldClass } from "@/components/mobile/ui";
 import { SaveButton } from "@/components/mobile/SaveButton";
 
@@ -10,15 +11,20 @@ export function EditAccount({
   name,
   balance,
   balanceLabel,
-  category,
+  type,
+  typeOptions,
 }: {
-  action: (formData: FormData) => Promise<void>;
+  action: (formData: FormData) => Promise<{ redirectTo?: string } | void>;
   name: string;
   balance: number;
   balanceLabel: string;
-  /** 银行账户 / 投资 可以互换；负债不传 */
-  category?: string;
+  /** 现在的类型（bank / investment / liability / g:id）和可以换成的类型 */
+  type: string;
+  typeOptions: { value: string; label: string }[];
 }) {
+  const router = useRouter();
+  const [chosen, setChosen] = useState(type);
+  const crossing = (type === "liability") !== (chosen === "liability");
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -30,14 +36,18 @@ export function EditAccount({
       className="mt-3 rounded-3xl border border-white/[0.07] bg-[#1c1f28] p-4"
     >
       <summary className="cursor-pointer list-none text-center text-[15px] font-semibold text-[#f0a3b3]">
-        {saved && !open ? "✅ 已保存 · 再修改" : category ? "✏️ 修改名称 / 金额 / 类型" : "✏️ 修改名称 / 金额"}
+        {saved && !open ? "✅ 已保存 · 再修改" : "✏️ 修改名称 / 金额 / 类型"}
       </summary>
       <form
-        key={`${name}-${balance}-${category}`}
+        key={`${name}-${balance}-${type}`}
         action={async (formData) => {
           setError("");
           try {
-            await action(formData);
+            const result = await action(formData);
+            if (result?.redirectTo) {
+              router.replace(result.redirectTo);
+              return;
+            }
           } catch (e) {
             setError(e instanceof Error ? e.message : "保存不了，再试一次");
             return;
@@ -52,14 +62,22 @@ export function EditAccount({
           名称
           <input name="name" required defaultValue={name} className={`${fieldClass} mt-1`} />
         </label>
-        {category && (
-          <label className="text-xs text-white/45">
-            类型
-            <select name="category" defaultValue={category} className={`${fieldClass} mt-1`}>
-              <option value={category === "investment" ? "savings" : category}>🏦 银行账户</option>
-              <option value="investment">📈 投资</option>
-            </select>
-          </label>
+        <label className="text-xs text-white/45">
+          类型
+          <select name="type" value={chosen} onChange={(e) => setChosen(e.target.value)} className={`${fieldClass} mt-1`}>
+            {typeOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {crossing && (
+          <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200/90">
+            {type === "liability"
+              ? "换成资产后，这笔负债的还款记录会删掉，名称和金额会保留。"
+              : "换成信用卡 / 负债后，这个账户的进出记录会留在首页，但不再属于它；名称和金额会保留，金额当成欠款。"}
+          </p>
         )}
         <label className="text-xs text-white/45">
           {balanceLabel}

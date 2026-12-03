@@ -4,6 +4,7 @@ import { ASSET_EMOJI, categoryEmoji, monthRange, rm } from "@/lib/mobile";
 import { BackHeader, Panel, SectionLabel } from "@/components/mobile/ui";
 import { HomeFeed, type FeedItem } from "@/components/mobile/HomeFeed";
 import { EditAccount } from "@/components/mobile/EditAccount";
+import { assetTypeValue, typeOptions } from "@/lib/accountTypes";
 import { DeleteButton } from "@/components/mobile/DeleteButton";
 import { deleteMobileAccount, updateMobileAccount } from "@/lib/actions/mobile";
 import { formatForeign } from "@/lib/fx";
@@ -13,7 +14,7 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
   const supabase = await createClient();
   const { start, end, month } = monthRange();
 
-  const [{ data: account }, { data: txs }, { data: categories }] = await Promise.all([
+  const [{ data: account }, { data: txs }, { data: categories }, { data: groups }] = await Promise.all([
     supabase.from("assets").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("transactions")
@@ -23,6 +24,7 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
       .order("created_at", { ascending: false })
       .limit(300),
     supabase.from("categories").select("id, label_zh, icon"),
+    supabase.from("account_groups").select("id, name, icon").order("sort_order").order("created_at"),
   ]);
   if (!account) notFound();
 
@@ -82,7 +84,8 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
         name={account.name}
         balance={Number(account.balance)}
         balanceLabel={account.category === "investment" ? "当前市值 RM" : "当前余额 RM"}
-        category={account.category}
+        type={assetTypeValue(account)}
+        typeOptions={typeOptions(groups ?? [])}
       />
 
       <SectionLabel>这个账户的进出记录</SectionLabel>

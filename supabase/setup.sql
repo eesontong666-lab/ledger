@@ -881,6 +881,22 @@ revoke all on function public.app_passcode_state() from public;
 grant execute on function public.app_passcode_state() to anon, authenticated;
 
 -- ---------- 表权限（用连接串直接建表时，Supabase 不一定会自动授权给 API 角色） ----------
+-- ---------- 自己加的账户类型（例如「旅行基金」「电子钱包」），账户页按类型分组 ----------
+create table if not exists public.account_groups (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  name text not null,
+  icon text not null default '🗂️',
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table public.account_groups enable row level security;
+drop policy if exists "account_groups_all_own" on public.account_groups;
+create policy "account_groups_all_own" on public.account_groups
+  for all using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+alter table public.assets
+  add column if not exists group_id uuid references public.account_groups(id) on delete set null;
+
 grant usage on schema public to anon, authenticated, service_role;
 grant select on public.categories to anon;
 grant select, insert, update, delete on all tables in schema public to authenticated;

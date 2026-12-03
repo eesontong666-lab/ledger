@@ -12,11 +12,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_groups: {
+        Row: { created_at: string; icon: string; id: string; name: string; sort_order: number; user_id: string }
+        Insert: { created_at?: string; icon?: string; id?: string; name: string; sort_order?: number; user_id: string }
+        Update: { created_at?: string; icon?: string; id?: string; name?: string; sort_order?: number; user_id?: string }
+        Relationships: []
+      }
       assets: {
         Row: {
           balance: number
           category: Database["public"]["Enums"]["asset_category"]
           created_at: string
+          group_id: string | null
           id: string
           income_split_percent: number
           name: string
@@ -27,6 +34,7 @@ export type Database = {
           balance?: number
           category: Database["public"]["Enums"]["asset_category"]
           created_at?: string
+          group_id?: string | null
           id?: string
           income_split_percent?: number
           name: string
@@ -37,6 +45,7 @@ export type Database = {
           balance?: number
           category?: Database["public"]["Enums"]["asset_category"]
           created_at?: string
+          group_id?: string | null
           id?: string
           income_split_percent?: number
           name?: string

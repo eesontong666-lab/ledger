@@ -4,20 +4,30 @@ import { createClient } from "@/lib/supabase/server";
 import { createMobileAccount, createMobileGoal } from "@/lib/actions/mobile";
 import { ACCOUNT_TINTS, ASSET_EMOJI, LIABILITY_EMOJI, goalProgress, rm } from "@/lib/mobile";
 import { EmptyState, Panel, SectionLabel, fieldClass, pinkButton } from "@/components/mobile/ui";
+import { typeOptions } from "@/lib/accountTypes";
 
 export default async function AccountsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
   const showGoals = tab === "goals";
   const supabase = await createClient();
 
-  const [{ data: assets }, { data: liabilities }, { data: goals }] = await Promise.all([
+  const [{ data: assets }, { data: liabilities }, { data: goals }, { data: groups }] = await Promise.all([
     supabase.from("assets").select("*").order("created_at"),
     supabase.from("liabilities").select("*").order("created_at"),
     supabase.from("savings_goals").select("*").eq("archived", false).order("created_at"),
+    supabase.from("account_groups").select("id, name, icon").order("sort_order").order("created_at"),
   ]);
 
-  const investments = (assets ?? []).filter((a) => a.category === "investment");
-  const bankAccounts = (assets ?? []).filter((a) => a.category !== "investment");
+  // 自建类型里的账户放在自己那一组；其他的按内置类型分
+  const grouped = new Set((groups ?? []).map((g) => g.id));
+  const plain = (assets ?? []).filter((a) => !a.group_id || !grouped.has(a.group_id));
+  const investments = plain.filter((a) => a.category === "investment");
+  const bankAccounts = plain.filter((a) => a.category !== "investment");
+  const sections = [
+    { label: "银行账户", list: bankAccounts, icon: null as string | null },
+    { label: "投资", list: investments, icon: null as string | null },
+    ...(groups ?? []).map((g) => ({ label: g.name, icon: g.icon, list: (assets ?? []).filter((a) => a.group_id === g.id) })),
+  ];
   const totalAssets = (assets ?? []).reduce((s, a) => s + Number(a.balance), 0);
   const totalDebt = (liabilities ?? []).reduce((s, l) => s + Number(l.balance), 0);
 
@@ -63,15 +73,12 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
             </div>
           </Panel>
 
-          {bankAccounts.length === 0 && investments.length === 0 && (
+          {(assets ?? []).length === 0 && (
             <p className="mt-6 rounded-2xl border border-dashed border-white/10 px-4 py-6 text-center text-sm text-white/40">
               还没有账户，下面添加第一个
             </p>
           )}
-          {[
-            { label: "银行账户", list: bankAccounts },
-            { label: "投资", list: investments },
-          ]
+          {sections
             .filter((group) => group.list.length > 0)
             .map((group) => (
               <div key={group.label}>
@@ -94,7 +101,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                       style={{ zIndex: i + 1 }}
                     >
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-2xl">
-                        {ASSET_EMOJI[a.category] ?? "🏦"}
+                        {group.icon ?? ASSET_EMOJI[a.category] ?? "🏦"}
                       </div>
                       <span className="flex-1 truncate text-[16px] font-semibold">{a.name}</span>
                       <span className="text-[17px] font-bold">{rm(Number(a.balance))}</span>
@@ -135,11 +142,16 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
               ＋ 添加账户
             </summary>
             <form action={createMobileAccount} className="mt-4 flex flex-col gap-3">
-              <select name="kind" defaultValue="asset" className={fieldClass}>
-                <option value="asset">银行账户</option>
-                <option value="investment">投资</option>
-                <option value="liability">信用卡 / 负债</option>
+              <select name="kind" defaultValue="bank" className={fieldClass}>
+                {typeOptions(groups ?? []).map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
               </select>
+              <Link href="/settings/account-types" className="-mt-1 px-1 text-xs text-[#f0a3b3]">
+                ＋ 想要别的类型？自己加一个
+              </Link>
               <input name="name" required placeholder="名称，例如 Daily Expenses、StashAway" className={fieldClass} />
               <input name="balance" inputMode="decimal" placeholder="当前余额 / 市值 RM" className={fieldClass} />
               <SaveButton className={pinkButton}>保存</SaveButton>
