@@ -82,6 +82,7 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
         name={account.name}
         balance={Number(account.balance)}
         balanceLabel={account.category === "investment" ? "当前市值 RM" : "当前余额 RM"}
+        category={account.category}
       />
 
       <SectionLabel>这个账户的进出记录</SectionLabel>

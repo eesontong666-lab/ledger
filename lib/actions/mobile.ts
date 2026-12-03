@@ -236,9 +236,15 @@ export async function updateMobileAccount(kind: "asset" | "liability", id: strin
   if (!name || !Number.isFinite(balance)) throw new Error("请填写名称和金额");
 
   const table = kind === "liability" ? "liabilities" : "assets";
+  // 银行账户和投资可以互换（建错类型时用）
+  const category = String(formData.get("category") ?? "");
+  const changes =
+    kind === "asset" && ["cash", "savings", "investment", "property", "other_asset"].includes(category)
+      ? { name, balance, category: category as "cash" | "savings" | "investment" | "property" | "other_asset" }
+      : { name, balance };
   const { error } = await supabase
     .from(table)
-    .update({ name, balance, updated_at: new Date().toISOString() })
+    .update({ ...changes, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
