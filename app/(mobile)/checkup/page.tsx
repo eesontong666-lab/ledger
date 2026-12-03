@@ -47,6 +47,30 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
+/** 体检里直接在那一格填数字 */
+function InlineNumber({ name, value, placeholder }: { name: string; value: number | null; placeholder: string }) {
+  return (
+    <form action={upsertFinancialProfile} className="mt-3 flex gap-2">
+      <div className="relative min-w-0 flex-1">
+        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-white/40">RM</span>
+        <input
+          name={name}
+          type="number"
+          step="0.01"
+          min="0"
+          inputMode="decimal"
+          defaultValue={value ?? ""}
+          placeholder={placeholder}
+          className={`${fieldClass} pl-12`}
+        />
+      </div>
+      <SaveButton className="shrink-0 rounded-2xl bg-[#d9748a] px-5 text-sm font-semibold text-white shadow-[0_4px_0_#8d3a4b] active:translate-y-1">
+        保存
+      </SaveButton>
+    </form>
+  );
+}
+
 export default async function CheckupPage() {
   const s = await getFinancialSnapshot();
   const { profile, months, monthlyIncome: income, monthlyExpense: expense, existingMonthlyDebt: debt, emergencyFund } = s;
@@ -60,7 +84,14 @@ export default async function CheckupPage() {
   const maxMonth = Math.max(1, ...months.map((m) => Math.max(m.income, m.expense)));
   const dsr = income > 0 ? debt / income : 0;
 
-  const checks: { icon: string; title: string; level: Level; value: string; tip: string }[] = [
+  const checks: {
+    icon: string;
+    title: string;
+    level: Level;
+    value: string;
+    tip: string;
+    field?: { name: string; value: number | null; placeholder: string; open: boolean };
+  }[] = [
     {
       icon: "💰",
       title: "每月存得下钱",
@@ -80,14 +111,23 @@ export default async function CheckupPage() {
       title: "紧急储备金够 6 个月",
       level: !hasEmergency ? "warn" : emergencyFund.isFunded ? "good" : emergencyFund.fundedRatio >= 0.5 ? "warn" : "bad",
       value: !hasEmergency ? "未填" : pct(emergencyFund.fundedRatio),
-      tip: hasEmergency ? "失业或没单的月份，靠这笔钱撑 6 个月。" : "在下面「我的数字」填你存了多少。",
+      tip: hasEmergency
+        ? `有 ${rm(emergencyFund.current)}，目标 ${rm(emergencyFund.target)}（6 个月开销）`
+        : "先填你现在存了多少紧急储备金 👇",
+      field: {
+        name: "emergency_fund",
+        value: s.emergencyFundFilled ? Number(profile?.emergency_fund) : s.emergencyFundGoal ? Number(s.emergencyFundGoal.current_amount) : null,
+        placeholder: "专门留着应急、不会动的钱",
+        open: !hasEmergency,
+      },
     },
     {
       icon: "🏦",
       title: "还款负担不重",
       level: dsr <= 0.3 ? "good" : dsr <= 0.4 ? "warn" : "bad",
       value: pct(dsr),
-      tip: "每月贷款 + 卡数还款，最好低过收入的 40%。",
+      tip: debt > 0 ? `每月还 ${rm(debt)}，最好低过收入的 40%` : "有车贷、房贷、PTPTN、分期？点这里填每月还多少",
+      field: { name: "existing_monthly_debt", value: debt > 0 ? debt : null, placeholder: "每月要还的贷款 + 分期", open: false },
     },
   ];
   const passed = checks.filter((c) => c.level === "good").length;
@@ -134,18 +174,30 @@ export default async function CheckupPage() {
           </Panel>
 
           <div className="mt-3 flex flex-col gap-2">
-            {checks.map((c) => (
-              <div key={c.title} className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#1c1f28] px-4 py-3">
-                <span className="text-2xl">{c.icon}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-semibold">{c.title}</p>
-                  <p className="text-[12px] text-white/45">{c.tip}</p>
+            {checks.map((c) => {
+              const row = (
+                <>
+                  <span className="text-2xl">{c.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] font-semibold">{c.title}</p>
+                    <p className="text-[12px] text-white/45">{c.tip}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: `${COLOR[c.level]}22`, color: COLOR[c.level] }}>
+                    {c.value}
+                  </span>
+                </>
+              );
+              return c.field ? (
+                <details key={c.title} open={c.field.open} className="rounded-2xl border border-white/[0.07] bg-[#1c1f28] px-4 py-3">
+                  <summary className="flex cursor-pointer list-none items-center gap-3">{row}</summary>
+                  <InlineNumber name={c.field.name} value={c.field.value} placeholder={c.field.placeholder} />
+                </details>
+              ) : (
+                <div key={c.title} className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#1c1f28] px-4 py-3">
+                  {row}
                 </div>
-                <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: `${COLOR[c.level]}22`, color: COLOR[c.level] }}>
-                  {c.value}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <SectionLabel>{`最近 ${months.length} 个月`}</SectionLabel>
@@ -181,7 +233,7 @@ export default async function CheckupPage() {
             <Bar ratio={emergencyFund.fundedRatio} color={emergencyFund.isFunded ? COLOR.good : COLOR.warn} />
             <p className="mt-3 text-[12px] text-white/45">
               {!hasEmergency
-                ? "还没填。打开下面「我的数字」填你现在存了多少紧急储备金。"
+                ? "还没填。在上面「紧急储备金够 6 个月」那一格填你存了多少。"
                 : emergencyFund.isFunded
                   ? "够了 ✅ 多出来的钱可以拿去投资。"
                   : `目标是 6 个月开销。还差 ${rm(emergencyFund.target - emergencyFund.current)}，每个月先存一点进去。`}
@@ -190,17 +242,22 @@ export default async function CheckupPage() {
 
           <SectionLabel>买车买得起吗</SectionLabel>
           <Panel className="divide-y divide-white/[0.06] px-4">
-            <Stat label="车价最多" value={rm(carMax)} hint="一年的收入" />
+            <Stat label="车价最多" value={rm(carMax)} hint="不要超过一年的收入，这样就够了" />
             <Stat label="首付最少（一次付清）" value={rm(carPrice * 0.1)} hint="车价的 10%，法律规定银行最多借 90%" />
             <Stat label="首付建议（一次付清）" value={rm(carPrice * 0.2)} hint="付 20%，借少一点、利息少很多" />
             <Stat label="每月要还大约" value={rm(carInstallment)} hint="首付 20%、7 年、利率约 3%（最长可借 9 年）" />
             <Stat label="每月车贷上限" value={rm(carMonthly)} hint={carInstallment <= carMonthly ? "收入的 15% · ✅ 还得起" : "收入的 15% · ⚠️ 每月要还的超过了"} />
-            {s.targetCarPrice !== null && (
-              <Stat
-                label={`你想买的 ${rm(s.targetCarPrice)}`}
-                value={s.targetCarPrice <= carMax ? "✅ 负担得起" : "⚠️ 超出预算"}
-              />
-            )}
+            <div className="py-3">
+              <p className="text-[14px] text-white/60">
+                你想买的车价
+                {s.targetCarPrice !== null && (
+                  <span className={`ml-2 font-semibold ${s.targetCarPrice <= carMax ? "text-emerald-400" : "text-amber-400"}`}>
+                    {s.targetCarPrice <= carMax ? "✅ 负担得起" : "⚠️ 超出一年收入"}
+                  </span>
+                )}
+              </p>
+              <InlineNumber name="target_car_price" value={s.targetCarPrice} placeholder="填了就用这个价钱算首付" />
+            </div>
           </Panel>
 
           <SectionLabel>可以考虑买房了吗</SectionLabel>
@@ -248,58 +305,6 @@ export default async function CheckupPage() {
         </Panel>
       )}
 
-      <details open={hasData && !hasEmergency} className="group mt-6 rounded-3xl border border-white/[0.07] bg-[#1c1f28] p-4">
-        <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] font-semibold">
-          ✏️ 我的数字 <span className="ml-auto mr-2 text-[12px] font-normal text-white/40">收入开销不用填</span>
-          <span className="text-white/40 transition group-open:rotate-90">›</span>
-        </summary>
-        <form action={upsertFinancialProfile} className="mt-4 flex flex-col gap-3">
-          <label className="text-xs text-white/45">
-            紧急储备金现在有 RM
-            <input
-              name="emergency_fund"
-              type="number"
-              step="0.01"
-              min="0"
-              inputMode="decimal"
-              defaultValue={profile?.emergency_fund ?? (s.emergencyFundGoal ? Number(s.emergencyFundGoal.current_amount) : "")}
-              placeholder="专门留着应急、不会动的钱"
-              className={`${fieldClass} mt-1`}
-            />
-          </label>
-          <label className="text-xs text-white/45">
-            每月要还的贷款 + 分期 RM
-            <input
-              name="existing_monthly_debt"
-              type="number"
-              step="0.01"
-              min="0"
-              inputMode="decimal"
-              defaultValue={Number(profile?.existing_monthly_debt) > 0 ? Number(profile?.existing_monthly_debt) : ""}
-              placeholder="车贷、房贷、PTPTN、分期，没有就留空"
-              className={`${fieldClass} mt-1`}
-            />
-            {s.totalLiabilitiesBalance > 0 && !(debt > 0) && (
-              <span className="mt-1 block text-amber-400/80">你记了 {rm(s.totalLiabilitiesBalance)} 的负债，记得填每月要还多少。</span>
-            )}
-          </label>
-          <label className="text-xs text-white/45">
-            想买的车价 RM（选填）
-            <input
-              name="target_car_price"
-              type="number"
-              step="0.01"
-              min="0"
-              inputMode="decimal"
-              defaultValue={profile?.target_car_price ?? ""}
-              className={`${fieldClass} mt-1`}
-            />
-          </label>
-          <SaveButton className="mt-1 w-full rounded-full bg-[#d9748a] py-3.5 text-[15px] font-semibold text-white shadow-[0_4px_0_#8d3a4b] active:translate-y-1">
-            保存，重新计算
-          </SaveButton>
-        </form>
-      </details>
 
       <p className="mt-5 text-center text-[11px] text-white/30">按常见理财法则估算，只供参考，不是投资建议。</p>
     </>
