@@ -415,3 +415,87 @@ export async function setCaptureDefaultAccount(formData: FormData) {
   if (error) throw new Error(error.message);
   revalidatePath("/settings/automation");
 }
+
+export type StatementItem = {
+  date: string;
+  description: string;
+  amount: number;
+  type: "expense" | "income";
+  category: string;
+};
+
+/**
+ * PDF 账单里哪些已经记过了。同一种（支出/收入）、同样金额、日期差不超过一天，就当是同一笔：
+ * 截图记的商家名字跟账单上的写法常常不一样，所以不比商家。一笔旧记录只能抵掉一笔。
+ */
+export async function findStatementDuplicates(items: StatementItem[]): Promise<boolean[]> {
+  const { supabase } = await requireUser();
+  if (!items.length) return [];
+  const dates = items.map((i) => i.date).sort();
+  const shift = (iso: string, days: number) => {
+    const d = new Date(`${iso}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  };
+  const { data: existing } = await supabase
+    .from("transactions")
+    .select("type, amount, occurred_on")
+    .gte("occurred_on", shift(dates[0], -1))
+    .lte("occurred_on", shift(dates[dates.length - 1], 1));
+
+  const pool = (existing ?? []).map((t) => ({ type: t.type, amount: Number(t.amount), date: t.occurred_on, used: false }));
+  const dayGap = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
+  return items.map((item) => {
+    // 先找同一天的，再找差一天的
+    const match =
+      pool.find((p) => !p.used && p.type === item.type && Math.abs(p.amount - item.amount) < 0.005 && p.date === item.date) ??
+      pool.find((p) => !p.used && p.type === item.type && Math.abs(p.amount - item.amount) < 0.005 && dayGap(p.date, item.date) <= 1);
+    if (match) match.used = true;
+    return Boolean(match);
+  });
+}
+
+/** 把用户勾选的账单交易记进去。选了账户的话，账户余额跟着加减。 */
+export async function importStatement(
+  items: StatementItem[],
+  assetId: string | null,
+): Promise<{ added: number; message?: string }> {
+  const { supabase, user } = await requireUser();
+  const clean = items.filter((i) => i.amount > 0 && /^\d{4}-\d{2}-\d{2}$/.test(i.date)).slice(0, 1000);
+  if (!clean.length) return { added: 0 };
+
+  const { data: categories } = await supabase.from("categories").select("id, type, label_zh");
+  const findCategory = (type: string, label: string) =>
+    categories?.find((c) => c.type === type && c.label_zh === label)?.id ??
+    categories?.find((c) => c.type === type && c.label_zh === (type === "income" ? "其他收入" : "其他支出"))?.id;
+
+  const fallback = findCategory("expense", "其他支出");
+  if (!fallback) return { added: 0, message: "找不到分类" };
+  const { error } = await supabase.from("transactions").insert(
+    clean.map((i) => ({
+      user_id: user.id,
+      type: i.type,
+      amount: Math.round(i.amount * 100) / 100,
+      occurred_on: i.date,
+      merchant: i.description.slice(0, 80) || null,
+      category_id: findCategory(i.type, i.category) ?? fallback,
+      asset_id: assetId,
+      source: "pdf",
+    })),
+  );
+  if (error) return { added: 0, message: error.message };
+
+  if (assetId) {
+    const delta = clean.reduce((s, i) => s + (i.type === "income" ? i.amount : -i.amount), 0);
+    const { data: asset } = await supabase.from("assets").select("balance").eq("id", assetId).single();
+    if (asset) {
+      await supabase
+        .from("assets")
+        .update({ balance: Math.round((Number(asset.balance) + delta) * 100) / 100, updated_at: new Date().toISOString() })
+        .eq("id", assetId)
+        .eq("user_id", user.id);
+    }
+  }
+  revalidateMobile();
+  return { added: clean.length };
+}
