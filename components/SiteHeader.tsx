@@ -4,12 +4,11 @@ import { signOut } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/Button";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "总览" },
-  { href: "/transactions", label: "收支记账" },
-  { href: "/net-worth", label: "资产负债" },
+  // 财务规划师的重点是体检；记账和账户在手机版首页 / 账户页已经有了
+  { href: "/checkup", label: "🩺 财务体检" },
   { href: "/goals", label: "目标储蓄" },
-  { href: "/checkup", label: "财务体检" },
   { href: "/credit-cards", label: "信用卡推荐" },
+  { href: "/dashboard", label: "总览" },
 ];
 
 export async function SiteHeader() {
