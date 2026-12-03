@@ -90,6 +90,10 @@ export async function handleCapture(request: Request, token: string | undefined)
   }
 
   const income = parsed.type === "income";
+  // 同一张截图（同一个参考编号）之前记过了
+  if ((saved as { duplicate?: boolean } | null)?.duplicate) {
+    return reply(200, `👌 这笔之前已经记过了，没有重复记。`, { duplicate: true });
+  }
   const who = parsed.merchant ? ` · ${income ? "来自 " : ""}${parsed.merchant}` : "";
   const from = original ? `（${formatForeign(original.amount, original.currency)}）` : "";
   // 数据库可能用了“用户以前给这个商家选的分类”，以它返回的为准
@@ -111,7 +115,7 @@ export async function handleCapture(request: Request, token: string | undefined)
       ask: 1,
       id: result.id,
       remember: 0,
-      question: `${summary}\n这笔是普通转账，还是要记${income ? "收入" : "支出"}？`,
+      question: `${summary}\n这笔是转账，还是要记${income ? "收入" : "支出"}？`,
       choices: [TRANSFER_CHOICE, ...(await categoryChoices(supabase, parsed.type)).map((c) => c.text)],
     });
   }
@@ -129,9 +133,13 @@ export async function handleCapture(request: Request, token: string | undefined)
       remember: parsed.ask === "unknown" ? 1 : 0,
       question: `${summary}\n${income ? "这笔进账算哪一类？" : "这笔算哪一类？"}`,
       // 把猜的那一类放最前面，通常点第一个就对
-      choices: (await categoryChoices(supabase, parsed.type))
-        .sort((a, b) => Number(b.label === category) - Number(a.label === category))
-        .map((c) => c.text),
+      choices: [
+        ...(await categoryChoices(supabase, parsed.type))
+          .sort((a, b) => Number(b.label === category) - Number(a.label === category))
+          .map((c) => c.text),
+        // 分类最后多一个：其实是转账（转给朋友 / 朋友转来），不算收支
+        TRANSFER_CHOICE,
+      ],
     });
   }
 
@@ -148,7 +156,7 @@ export async function handleCapture(request: Request, token: string | undefined)
 type Db = ReturnType<typeof createClient<Database>>;
 
 /** 转账选单的第一个选项：选了就不算收支 */
-const TRANSFER_CHOICE = "🔁 普通转账（不算）";
+const TRANSFER_CHOICE = "🔁 转账（不算收支）";
 
 // capture_transaction 返回的东西
 type SavedOne = {
@@ -273,13 +281,13 @@ export async function handleSetCategory(request: Request, token: string | undefi
   const picked = String(body.category ?? "").trim();
   const id = String(body.id ?? "");
 
-  if (picked === TRANSFER_CHOICE || picked.includes("普通转账")) {
+  if (picked === TRANSFER_CHOICE || picked.includes("转账")) {
     const { error } = await supabase.rpc("capture_set_transfer", { p_token: token, p_id: id, p_transfer: true });
     if (error) {
       if (error.message.includes("invalid token")) return reply(401, "密钥无效或已重新生成。");
       return reply(500, "没有保存成功，请打开 App 再选一次。");
     }
-    return reply(200, "👌 记成普通转账，不算收支", { transfer: true });
+    return reply(200, "👌 记成转账，不算收支", { transfer: true });
   }
 
   const all = await categoryChoices(supabase);
