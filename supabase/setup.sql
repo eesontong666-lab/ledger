@@ -373,7 +373,8 @@ stable
 security definer set search_path = public
 as $$
 declare
-  v_text text := ' ' || regexp_replace(lower(coalesce(p_raw_text, '')), '\s+', ' ', 'g') || ' ';
+  -- Ryt 的 “Ryt Pocket” 就是主户口，当成 “Main Account”
+  v_text text := replace(' ' || regexp_replace(lower(coalesce(p_raw_text, '')), '\s+', ' ', 'g') || ' ', 'ryt pocket', 'main account');
   v_ids uuid[];
   v_keep uuid[];
   v_dir text := case when p_type = 'income' then '[^a-z0-9](to|into|kepada|ke|至|转入)' else '[^a-z0-9](from|pay from|debit from|daripada|dari|从|转出)' end;

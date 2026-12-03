@@ -9,7 +9,19 @@ import { guessCategory, guessIncome } from "@/lib/receiptParser";
 import { identifyMerchant } from "@/lib/brands";
 import { categoryEmoji, rm } from "@/lib/mobile";
 
-type Row = StatementItem & { duplicate: boolean; checked: boolean };
+type Row = StatementItem & { duplicate: boolean; internal: boolean; checked: boolean };
+
+/**
+ * 自己户口之间转钱（Ryt 的 “Money movement”、转去 / 转自你自己的账户）不是花掉也不是赚到，
+ * 默认不记，不然统计里的收入和支出都会多算。
+ */
+function isInternalMove(description: string, accountNames: string[]): boolean {
+  if (/money movement/i.test(description)) return true;
+  const m = description.match(/^(?:from|to|daripada|ke|kepada)\s+(.+)/i);
+  if (!m) return false;
+  const who = m[1].toLowerCase().replace(/\s+/g, " ");
+  return /^ryt pocket\b/.test(who) || accountNames.some((n) => n.length >= 3 && who.startsWith(n.toLowerCase().replace(/\s+/g, " ")));
+}
 
 /** 在手机上把 PDF 的字读出来（不上传），按页面上的位置拼回一行一行 */
 async function readPdfLines(file: File, password?: string): Promise<string[]> {
@@ -38,14 +50,22 @@ function categoryFor(description: string, type: "expense" | "income"): string {
   return guessCategory(description, identifyMerchant(description)?.name ?? description);
 }
 
-export function PdfImport({ accounts, today }: { accounts: { id: string; name: string }[]; today: string }) {
+export function PdfImport({
+  accounts,
+  today,
+  defaultAccount,
+}: {
+  accounts: { id: string; name: string }[];
+  today: string;
+  defaultAccount: string | null;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [needPassword, setNeedPassword] = useState(false);
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState<"idle" | "reading" | "ready" | "saving" | "done">("idle");
   const [error, setError] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
-  const [account, setAccount] = useState("");
+  const [account, setAccount] = useState(defaultAccount ?? "");
   const [added, setAdded] = useState(0);
 
   async function read(f: File, pw?: string) {
@@ -65,7 +85,13 @@ export function PdfImport({ accounts, today }: { accounts: { id: string; name: s
       }
       const items = parsed.map((p) => ({ ...p, category: categoryFor(p.description, p.type) }));
       const duplicates = await findStatementDuplicates(items);
-      setRows(items.map((item, i) => ({ ...item, duplicate: duplicates[i], checked: !duplicates[i] })));
+      const names = accounts.map((a) => a.name);
+      setRows(
+        items.map((item, i) => {
+          const internal = isInternalMove(item.description, names);
+          return { ...item, duplicate: duplicates[i], internal, checked: !duplicates[i] && !internal };
+        }),
+      );
       setNeedPassword(false);
       setStatus("ready");
     } catch (e) {
@@ -110,6 +136,7 @@ export function PdfImport({ accounts, today }: { accounts: { id: string; name: s
 
   const chosen = rows.filter((r) => r.checked);
   const dupCount = rows.filter((r) => r.duplicate).length;
+  const moveCount = rows.filter((r) => r.internal && !r.duplicate).length;
   const net = chosen.reduce((s, r) => s + (r.type === "income" ? r.amount : -r.amount), 0);
 
   return (
@@ -166,9 +193,11 @@ export function PdfImport({ accounts, today }: { accounts: { id: string; name: s
         <>
           <Panel className="p-4">
             <p className="text-[15px] font-semibold">
-              找到 {rows.length} 笔{dupCount > 0 && <span className="text-white/50">，其中 {dupCount} 笔已经记过</span>}
+              找到 {rows.length} 笔
+              {dupCount > 0 && <span className="text-white/50">，{dupCount} 笔已经记过</span>}
+              {moveCount > 0 && <span className="text-white/50">，{moveCount} 笔是自己户口之间转钱</span>}
             </p>
-            <p className="mt-1 text-xs text-white/45">打勾的才会记进去。时间、金额、对方三样都跟旧记录一样的，标「已记过」、默认不勾。读错或不要的，把勾拿掉。</p>
+            <p className="mt-1 text-xs text-white/45">打勾的才会记进去。时间、金额、对方三样都跟旧记录一样的标「已记过」；钱在你自己的户口之间转（包括 Ryt Pocket）标「自己户口之间」，不算收入也不算支出。这两种默认不勾。</p>
             <select value={account} onChange={(e) => setAccount(e.target.value)} className={`${fieldClass} mt-3`}>
               <option value="">不记到账户（余额不变）</option>
               {accounts.map((a) => (
@@ -195,6 +224,7 @@ export function PdfImport({ accounts, today }: { accounts: { id: string; name: s
                     {r.date}
                     {r.time && ` ${r.time}`} · {r.category}
                     {r.duplicate && <span className="ml-1 rounded bg-white/10 px-1 text-white/60">已记过</span>}
+                    {r.internal && !r.duplicate && <span className="ml-1 rounded bg-white/10 px-1 text-white/60">自己户口之间</span>}
                   </span>
                 </span>
                 <span className={`shrink-0 text-[14px] font-semibold ${r.type === "income" ? "text-emerald-400" : "text-rose-400"}`}>
