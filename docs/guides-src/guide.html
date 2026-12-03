@@ -1,0 +1,253 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Ledger 手机记账 · 新朋友完整指南</title><link rel="stylesheet" href="guide.css"></head><body>
+
+<!-- ================= 封面 ================= -->
+<section class="cover">
+  <div class="brand"><div class="logo"><i></i></div>LEDGER</div>
+  <h1>手机记账<br><span>新朋友完整指南</span></h1>
+  <p class="lead">付完钱轻点 iPhone 背面两下，就帮你记好一笔。月底一键看懂：钱花去哪、存了多少、还差多少。</p>
+  <div class="pills"><span>💸 完全免费</span><span>🔒 账本只属于你</span><span>⏱️ 15 分钟装好</span><span>🇲🇾 马币 · 马来西亚银行</span></div>
+  <div class="toc">
+    <div><em>1</em><b>下载安装</b><small>9 个步骤，第一天做</small></div>
+    <div><em>2</em><b>设置好</b><small>账户、分类、收入分配</small></div>
+    <div><em>3</em><b>每天记账</b><small>钱一动，敲两下</small></div>
+    <div><em>4</em><b>每月看一次</b><small>账单、分析、财务体检</small></div>
+  </div>
+  <div class="meta">版本 v2.0 · 2026 年 12 月 · 在线版本 eesontong666-lab.github.io/ledger</div>
+</section>
+
+<!-- ================= 你会得到什么 ================= -->
+<section>
+  <h3 style="margin-top:0">装好之后，你会有这些</h3>
+  <div class="grid">
+    <div class="card mint"><div class="ic">📲</div><h4>敲两下自动记账</h4><p>在银行 App 的付款画面轻点手机背面两下，自动读出金额、商家、日期和户口。</p></div>
+    <div class="card mint"><div class="ic">🔁</div><h4>转账会先问你</h4><p>转给朋友、朋友转来的钱默认不算收支，手机弹出选单，问你是普通转账还是要记账。</p></div>
+    <div class="card"><div class="ic">📄</div><h4>银行 PDF 账单一次导入</h4><p>每个月把账单丢进去，已经记过的会自动认出来，不会重复记。</p></div>
+    <div class="card"><div class="ic">📊</div><h4>每月明细和分析</h4><p>钱花在哪一类、哪里花最多、跟上个月比多了还是少了，都画成图给你看。</p></div>
+    <div class="card"><div class="ic">🩺</div><h4>财务体检</h4><p>按最近几个月的平均算：存得下钱吗、紧急储备金够不够、买车买房负担得起吗。</p></div>
+    <div class="card"><div class="ic">🔒</div><h4>6 位密码，资料只属于你</h4><p>装在你自己的免费账号里，别人看不到。App 每天自动更新到最新版。</p></div>
+  </div>
+  <div class="note warn">⚠️ <b>你的 App 网址、6 位密码、截图记账的专属链接，都不要发给任何人。</b>需要帮忙时，截图前先遮住余额和户口号码。</div>
+
+  <h3>开始前准备好</h3>
+  <div class="grid three">
+    <div class="card"><div class="ic">📱</div><h4>一部 iPhone</h4><p>iOS 14 以上，用 Safari 打开。敲两下记账要用到 iPhone 的「轻点背面」。</p></div>
+    <div class="card"><div class="ic">✉️</div><h4>一个邮箱</h4><p>注册 GitHub 和 Vercel 用，都免费，不用信用卡。</p></div>
+    <div class="card"><div class="ic">🏦</div><h4>你的银行 App</h4><p>Ryt Bank 读得最准，其他马来西亚银行的付款画面也可以。</p></div>
+  </div>
+
+  <h3>一个月的节奏</h3>
+  <div class="timeline">
+    <div><b>第 1 天</b><span>照第 1、2 部分装好、设好，大约 20 分钟</span></div>
+    <div><b>每天</b><span>付钱、收钱后敲两下，每笔几秒</span></div>
+    <div><b>每周</b><span>2 分钟补上漏掉的、改掉读错的</span></div>
+    <div><b>每月 7 号左右</b><span>导入银行 PDF，看分析和财务体检</span></div>
+  </div>
+</section>
+
+<!-- ================= 1 下载安装 ================= -->
+<section class="part">
+  <div class="part-head"><em>1</em><div><h2>下载安装</h2><p>第 1–3 步用电脑比较顺，只有手机也可以；第 4 步开始用 iPhone。</p></div></div>
+  <div class="note tip">💡 更方便：用手机打开 <a href="https://eesontong666-lab.github.io/ledger/">eesontong666-lab.github.io/ledger</a>，一样的步骤，一页一步，每一步都有按钮可以直接点。</div>
+
+  <div class="step"><div class="num">1</div><div>
+    <h4>注册 GitHub（免费）</h4>
+    <a class="btn" href="https://github.com/signup">打开 GitHub 注册</a>
+    <p>填邮箱、设密码、取一个用户名，再填邮箱收到的验证码。看到 GitHub 首页就完成了。已经有账号就跳过。</p>
+  </div></div>
+
+  <div class="step"><div class="num">2</div><div>
+    <h4>注册 Vercel（免费）</h4>
+    <a class="btn" href="https://vercel.com/signup">打开 Vercel 注册</a>
+    <ol>
+      <li>方案选 <span class="tag">Hobby</span>（免费的那个），填名字。</li>
+      <li>点 <span class="tag">Continue with GitHub</span>，再点绿色的 <span class="tag">Authorize Vercel</span>。</li>
+      <li>要你验证手机号码的话，照做。</li>
+    </ol>
+    <div class="note warn" style="margin-bottom:0">⚠️ 一定要选 <b>Continue with GitHub</b>，不要用邮箱注册，下一步才接得上。</div>
+  </div></div>
+
+  <div class="step"><div class="num">3</div><div>
+    <h4>安装你自己的 App</h4>
+    <a class="btn" href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Feesontong666-lab%2Fledger&amp;project-name=my-ledger&amp;repository-name=my-ledger&amp;stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%7D%5D">点这里开始安装</a>
+    <ol>
+      <li><b>Create Git Repository</b>：名字不用改，点 <span class="tag">Create</span>。先要你装 GitHub 权限的话，点 <span class="tag">Install</span>，选 <b>All repositories</b>。</li>
+      <li><b>Add Supabase</b>（存账本的地方）：<span class="tag">Add</span> → 同意条款 → Region 选 <span class="tag">Singapore</span> → Plan 选 <span class="tag">Free</span> → <span class="tag">Create</span>。</li>
+      <li><b>Deploy</b>：点 <span class="tag">Deploy</span>，等大约 2 分钟，看到彩带和 Congratulations 就好了。</li>
+    </ol>
+  </div></div>
+
+  <div class="step"><div class="num">4</div><div>
+    <h4>找到你的 App 网址</h4>
+    <p>点 <span class="tag">Continue to Dashboard</span>，<b>Domains</b> 下面那个 <b>.vercel.app</b> 结尾的就是你的网址（例如 my-ledger-abc.vercel.app）。发到自己的 WhatsApp 或备忘录存好。</p>
+  </div></div>
+
+  <div class="step"><div class="num">5</div><div>
+    <h4>设 6 位密码（装好马上做）</h4>
+    <p>iPhone 用 <b>Safari</b> 打开你的网址，输入你要的 6 个数字，再输入一次确认。<span class="dim">第一个设密码的人就是账本的主人；连错 5 次会锁 15 分钟。</span></p>
+  </div></div>
+
+  <div class="step"><div class="num">6</div><div>
+    <h4>加到主屏幕</h4>
+    <p>Safari 底部点 <b>分享</b>（方框加向上箭头）→ <span class="tag">添加到主屏幕</span> → <span class="tag">添加</span>。以后从这个图标打开，就像一般 App。</p>
+  </div></div>
+
+  <div class="step"><div class="num">7</div><div>
+    <h4>开启「敲两下自动记账」</h4>
+    <p>这一步<b>用 Safari 打开网址</b>来做（不要用主屏幕图标）：⚙️ 设置 → <span class="tag">📲 截图记账</span>。</p>
+    <ol>
+      <li><b>生成专属链接</b> → <span class="tag">复制</span>（只显示一次）。</li>
+      <li><b>下载快捷指令</b> → 点开下载好的文件 → 长按输入框 <span class="tag">粘贴</span> → <span class="tag">添加快捷指令</span>。</li>
+      <li>iPhone <b>设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下</b>，选 <span class="tag">Ledger Screenshot</span>。</li>
+    </ol>
+    <p class="en">English iPhone: Settings → Accessibility → Touch → Back Tap → Double Tap.</p>
+  </div></div>
+
+  <div class="step"><div class="num">8</div><div>
+    <h4>试记第一笔</h4>
+    <p>打开银行 App 任何一笔付款的交易详情，<b>轻点手机背面两下</b>。第一次会问几次权限，都选 <span class="tag">始终允许</span>。几秒后出现「✅ 已记账 RM… · 商家」就成功了。</p>
+  </div></div>
+
+  <div class="step"><div class="num">9</div><div>
+    <h4>确认一下</h4>
+    <p>☐ 主屏幕有图标，输入密码能进入　☐ 敲两下会出现「✅ 已记账」　☐ 🏠 首页看得到刚才那一笔</p>
+  </div></div>
+</section>
+
+<!-- ================= 2 设置 ================= -->
+<section class="part">
+  <div class="part-head"><em>2</em><div><h2>设置好，记账才准</h2><p>第一天做一次，以后很少要改。</p></div></div>
+
+  <div class="step"><div class="num">1</div><div>
+    <h4>加上你的户口</h4>
+    <p>底部 <b>👛 账户</b> → <span class="tag">＋ 添加账户</span>，填名称和现在的余额。银行户口、投资、信用卡欠款都在这里加，类型之后随时可以改。</p>
+    <div class="note tip" style="margin-bottom:0">💡 <b>名字跟银行 App 里的一样</b>（例如 Ryt 的 <i>Main Account</i>）。截图上写着哪个户口，就会自动记到同名的账户，不用再问你。</div>
+  </div></div>
+
+  <div class="step"><div class="num">2</div><div>
+    <h4>账户类型（选填）</h4>
+    <p>⚙️ 设置 → <span class="tag">🗂️ 账户类型</span>，可以自己加，例如「旅行基金」「生意」。账户页会按类型分组。</p>
+  </div></div>
+
+  <div class="step"><div class="num">3</div><div>
+    <h4>进账存到哪个账户</h4>
+    <p>⚙️ 设置 → <span class="tag">📲 截图记账</span> →「进账存到哪个账户」。别人转钱给你、退款时，钱就直接记进这个账户。</p>
+  </div></div>
+
+  <div class="step"><div class="num">4</div><div>
+    <h4>收入分配（发薪水用）</h4>
+    <p>⚙️ 设置 → <span class="tag">🔀 收入分配</span>，给每个账户一个比例（例如日常 50%、储蓄 30%、娱乐 20%）。发薪时按首页右下角 <b>＋</b>，类型选收入，账户选 <span class="tag">🔀 按比例分配</span>，一次分好。</p>
+  </div></div>
+
+  <div class="step"><div class="num">5</div><div>
+    <h4>分类（选填）</h4>
+    <p>内置 衣、食、住、行、其他；收入有 工资、奖金、投资收益、利息、其他。想加就到 ⚙️ 设置 → <span class="tag">🏷️ 分类</span>。</p>
+  </div></div>
+
+  <h3>认识 4 个页面</h3>
+  <div class="grid">
+    <div class="card"><div class="ic">🏠</div><h4>首页</h4><p>这个月的收入、支出、结余和每一笔。右下角 ＋ 手动记一笔，或导入 PDF 账单。</p></div>
+    <div class="card"><div class="ic">👛</div><h4>账户</h4><p>每个户口的余额和进出记录，储蓄目标也在这里。</p></div>
+    <div class="card"><div class="ic">📊</div><h4>统计</h4><p>按「支出」或「收入」看这个月每一笔，加上图表和分析。</p></div>
+    <div class="card"><div class="ic">⚙️</div><h4>设置</h4><p>截图记账、分类、收入分配、密码，还有最上面的 🩺 财务体检。</p></div>
+  </div>
+</section>
+
+<!-- ================= 3 每天记账 ================= -->
+<section class="part">
+  <div class="part-head"><em>3</em><div><h2>每天：钱一动，敲两下</h2><p>第一个星期只练这一个习惯，先把记录记齐。</p></div></div>
+
+  <div class="grid three">
+    <div class="card"><div class="ic">💳</div><h4>花钱时</h4><p>付款后留在成功画面或交易详情，敲两下。</p></div>
+    <div class="card"><div class="ic">💰</div><h4>钱进来时</h4><p>别人转账、退款的画面一样敲两下，会记成进账。</p></div>
+    <div class="card"><div class="ic">🧾</div><h4>一次补很多笔</h4><p>在银行的交易列表敲两下，画面里每一笔都记下。</p></div>
+  </div>
+
+  <h3>手机弹出选单时</h3>
+  <div class="two">
+    <div>
+      <p><b>转账会先问你。</b>转给朋友、朋友转来、转去自己的户口，App 会先记成「转账」，<b>不算收入也不算支出</b>（户口余额照样会变），再弹出选单问你：</p>
+      <ul>
+        <li>只是普通转账 → 选 <span class="tag">🔁 转账（不算收支）</span></li>
+        <li>其实是请吃饭、还钱、买东西 → 选那个分类，就会算进统计</li>
+      </ul>
+      <p><b>拿不准是哪一类、哪个户口</b>，也会弹出来问，点一下就好。按取消也没关系，首页会留着等你补。</p>
+      <p class="dim">扫 QR 付给小贩、店家、公司的钱，会直接当支出，不会问。</p>
+    </div>
+    <div class="phone">
+      <div class="q">RM50.00 · ALI BIN AHMAD<br>这笔是转账，还是要记支出？</div>
+      <div class="opt hi">🔁 转账（不算收支）</div>
+      <div class="opt">🍜 食</div>
+      <div class="opt">👕 衣</div>
+      <div class="opt">🏠 住</div>
+      <div class="opt">🚗 行</div>
+      <div class="opt">🧾 其他</div>
+    </div>
+  </div>
+
+  <h3>放心敲，不会重复记</h3>
+  <table>
+    <tr><th style="width:44%">情况</th><th>App 会怎样</th></tr>
+    <tr><td>不小心敲了两三下</td><td>同一个参考编号，或同一天、同金额、同一个时间（例如 3:32 PM），只记一次，手机会说「这笔之前已经记过了」</td></tr>
+    <tr><td>列表截图里有以前记过的</td><td>已经记过的会跳过</td></tr>
+    <tr><td>截图日期不是今天</td><td>记在截图上的那一天，算进正确的月份</td></tr>
+    <tr><td>外币消费（USD、SGD…）</td><td>用当天汇率换成马币，原本的外币金额也会留着</td></tr>
+  </table>
+
+  <h3>每周 2 分钟</h3>
+  <ol>
+    <li>🏠 首页补上还没选分类或账户的。</li>
+    <li>读错的点进去 <span class="tag">✏️ 修改这笔</span>：金额、商家、日期、账户、分类都能改。转账认错了，点 <span class="tag">改成：算支出</span>（或反过来）。</li>
+    <li>付现金没有截图，就按首页右下角 <b>＋</b> 手动记。</li>
+  </ol>
+</section>
+
+<!-- ================= 4 每月 ================= -->
+<section class="part">
+  <div class="part-head"><em>4</em><div><h2>每月：看懂自己的钱</h2><p>每个月 7 号左右，花 5 分钟。</p></div></div>
+
+  <div class="step"><div class="num">1</div><div>
+    <h4>导入银行 PDF 账单，补上漏掉的</h4>
+    <p>首页右下角 <b>＋</b> → <span class="tag">📄 导入银行 PDF 账单</span> → 选银行发给你的月结单。有密码的话，银行的邮件里会写。</p>
+    <ul>
+      <li>PDF 只在你的手机上读，<b>不会上传</b>。</li>
+      <li>时间、金额、对方都一样的，标「<b>已记过</b>」，默认不勾，不会重复记。</li>
+      <li>自己户口之间搬钱的，标「<b>自己户口之间</b>」，也不勾。</li>
+      <li>看一眼，按 <span class="tag">记下打勾的 N 笔</span> 就好。</li>
+    </ul>
+  </div></div>
+
+  <div class="step"><div class="num">2</div><div>
+    <h4>看这个月花去哪</h4>
+    <p>📊 统计 → 按 <b>支出</b>（或 <b>收入</b>）：</p>
+    <ul>
+      <li>📊 几句话的分析：哪一类花最多、比上个月多了哪里、最大一笔、RM20 以下的小钱加起来多少。</li>
+      <li>圆形图、跟上个月比、花最多的地方、每一周花多少。</li>
+      <li>最下面是每一笔，还有「另外 N 笔转账没算进来」，可以按开检查。</li>
+    </ul>
+  </div></div>
+
+  <div class="step"><div class="num">3</div><div>
+    <h4>🩺 做一次财务体检（最重要）</h4>
+    <p>⚙️ 设置 → 最上面的 <b>🩺 财务体检</b>。<b>收入和开销不用填</b>：直接用最近 5 个月记账的平均，靠佣金、做生意、收入不固定的人也准。</p>
+    <ul>
+      <li>四项打分：每月存得下钱吗、开销有没有超过一半、<b>紧急储备金</b>够不够 6 个月、还款负担重不重。</li>
+      <li>只要自己填两样：<b>紧急储备金现在有多少</b>、每月要还多少贷款或分期，直接在那一格填。</li>
+      <li>买车：车价最好不超过一年收入；首付最少 10%，建议 20%；每月要还多少。</li>
+      <li>买房：大约负担得起多少钱的房子、首付和其他费用要准备多少。</li>
+      <li>最下面有 <b>💳 哪张信用卡最适合你</b>，回答几个问题就帮你挑。</li>
+    </ul>
+  </div></div>
+
+  <h3>遇到问题</h3>
+  <table>
+    <tr><th style="width:34%">情况</th><th>怎么做</th></tr>
+    <tr><td>敲两下没反应</td><td>iPhone 设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下，确认选了 Ledger Screenshot。手机壳厚的话敲用力一点。</td></tr>
+    <tr><td>截图读错了</td><td>点进那笔修改。改过一次分类，同一个商家以后会自动用你选的。目前 Ryt Bank 最准。</td></tr>
+    <tr><td>很久没用，打不开或记不了</td><td>免费数据库大约一星期没人用会休眠。登录 <a href="https://supabase.com/dashboard">supabase.com/dashboard</a>，点 <b>Restore</b>，几分钟后恢复，资料不会丢。</td></tr>
+    <tr><td>忘记 6 位密码</td><td><a href="https://supabase.com/dashboard">supabase.com/dashboard</a> → 你的项目 → Table Editor → <b>app_passcode</b>，把 <b>passcode_hash</b> 清空，再打开 App 重新设。账本不会丢。</td></tr>
+    <tr><td>要不要自己更新</td><td>不用。App 每天自动更新；想确认可以看 ⚙️ 设置 → 🔄 版本与更新。</td></tr>
+  </table>
+
+  <div class="footer">卡在哪一步，把画面截图发给带你的朋友（先遮住余额和户口号码）。<br>这是个人记账工具，财务体检按常见理财法则估算，只供参考，不是投资建议。 · 在线版本：<a href="https://eesontong666-lab.github.io/ledger/">eesontong666-lab.github.io/ledger</a></div>
+</section>
+</body></html>
