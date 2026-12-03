@@ -185,6 +185,8 @@ export default async function MonthListPage({ searchParams }: { searchParams: Pr
           <Link
             key={t}
             href={`/stats/list?type=${t}&m=${ym}`}
+            replace
+            scroll={false}
             className={`rounded-full py-2 text-center text-sm font-semibold ${type === t ? "bg-[#d9748a] text-white" : "text-white/50"}`}
           >
             {t === "expense" ? "支出" : "收入"}
