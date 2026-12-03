@@ -202,8 +202,8 @@ export default async function AutomationPage() {
             </form>
             <p className="mt-2 text-xs text-white/40">
               <T
-                zh="「每次都问我」：记账后手机会弹出你的账户让你点是用哪一个付的（只有一个账户时不会问）。选固定的账户：每笔都自动从那个账户扣。"
-                en="“Ask me every time”: after logging, a menu lists your accounts so you can tap the one you paid with (not asked if you have only one). A fixed account: every entry is deducted from it automatically."
+                zh="「每次都问我」：记账后手机会弹出你的账户让你点是用哪一个付的（只有一个账户时不会问）。选固定的账户：每笔都自动从那个账户扣。截图上如果写着你某个账户的名字（跟这里打的一样），就直接记到那个账户。"
+                en="“Ask me every time”: after logging, a menu lists your accounts so you can tap the one you paid with (not asked if you have only one). A fixed account: every entry is deducted from it automatically. If the screenshot shows the name of one of your accounts (spelled as you typed it here), it goes to that account instead."
               />
             </p>
           </Panel>
