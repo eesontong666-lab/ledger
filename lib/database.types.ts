@@ -145,6 +145,7 @@ export type Database = {
       }
       financial_profile: {
         Row: {
+          emergency_fund: number | null
           existing_monthly_debt: number
           monthly_expense_override: number | null
           monthly_income: number
@@ -154,6 +155,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          emergency_fund?: number | null
           existing_monthly_debt?: number
           monthly_expense_override?: number | null
           monthly_income?: number
@@ -163,6 +165,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          emergency_fund?: number | null
           existing_monthly_debt?: number
           monthly_expense_override?: number | null
           monthly_income?: number

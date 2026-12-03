@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { getFinancialSnapshot } from "@/lib/financialSnapshot";
+import { CHECKUP_MONTHS, getFinancialSnapshot } from "@/lib/financialSnapshot";
 import { upsertFinancialProfile } from "@/lib/actions/checkup";
 import { BackHeader, Panel, SectionLabel, fieldClass } from "@/components/mobile/ui";
 import { SaveButton } from "@/components/mobile/SaveButton";
 import { rm } from "@/lib/mobile";
 
-// 财务体检：用你记的账，一页看清钱够不够用、应急钱够不够、买车买房负不负担得起。
+// 财务体检：用最近几个月的记账平均（收入不固定、靠佣金的人也准），一页看清钱够不够用、紧急储备金够不够、买车买房负不负担得起。
 
 type Level = "good" | "warn" | "bad";
 const COLOR: Record<Level, string> = { good: "#7fcf9a", warn: "#e9a84a", bad: "#e8607a" };
@@ -49,12 +49,15 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 
 export default async function CheckupPage() {
   const s = await getFinancialSnapshot();
-  const { profile, monthlyIncome: income, monthlyExpense: expense, existingMonthlyDebt: debt, emergencyFund } = s;
-  const hasData = income > 0;
+  const { profile, months, monthlyIncome: income, monthlyExpense: expense, existingMonthlyDebt: debt, emergencyFund } = s;
+  const hasData = months.length > 0 && income > 0;
+  const hasEmergency = s.emergencyFundFilled || !!s.emergencyFundGoal;
 
-  const left = income - expense - debt;
+  // 开销是记账来的，贷款分期从户口扣的话已经算在里面，所以存下 = 收入 − 开销
+  const left = income - expense;
   const saveRate = income > 0 ? left / income : 0;
-  const livingRate = income > 0 ? (expense + debt) / income : 0;
+  const livingRate = income > 0 ? expense / income : 0;
+  const maxMonth = Math.max(1, ...months.map((m) => Math.max(m.income, m.expense)));
   const dsr = income > 0 ? debt / income : 0;
 
   const checks: { icon: string; title: string; level: Level; value: string; tip: string }[] = [
@@ -70,14 +73,14 @@ export default async function CheckupPage() {
       title: "生活开销不超过一半",
       level: livingRate <= 0.5 ? "good" : livingRate <= 0.7 ? "warn" : "bad",
       value: pct(livingRate),
-      tip: "开销 + 还款最好在收入的 50% 以内。",
+      tip: "每月开销最好在收入的 50% 以内。",
     },
     {
       icon: "🛟",
-      title: "应急钱够 6 个月",
-      level: emergencyFund.isFunded ? "good" : emergencyFund.fundedRatio >= 0.5 ? "warn" : "bad",
-      value: emergencyFund.target > 0 ? pct(emergencyFund.fundedRatio) : "—",
-      tip: "失业或生病时，靠这笔钱撑 6 个月。",
+      title: "紧急储备金够 6 个月",
+      level: !hasEmergency ? "warn" : emergencyFund.isFunded ? "good" : emergencyFund.fundedRatio >= 0.5 ? "warn" : "bad",
+      value: !hasEmergency ? "未填" : pct(emergencyFund.fundedRatio),
+      tip: hasEmergency ? "失业或没单的月份，靠这笔钱撑 6 个月。" : "在下面「我的数字」填你存了多少。",
     },
     {
       icon: "🏦",
@@ -101,8 +104,9 @@ export default async function CheckupPage() {
       <Panel className="p-5">
         <p className="text-[15px] font-semibold">🩺 一分钟看清你的钱</p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-white/55">
-          用你记的账算出：每月存不存得下钱、应急钱够不够、买车买房负不负担得起。
-          <span className="text-white/80">每个月发薪后看一次</span>，收入或开销有变就更新下面的数字。
+          不用填收入开销：直接用你
+          <span className="text-white/80">最近 {months.length || CHECKUP_MONTHS} 个月记账的平均</span>
+          算，收入不固定（佣金、生意）也准。每个月看一次。
         </p>
       </Panel>
 
@@ -115,8 +119,7 @@ export default async function CheckupPage() {
                 {passed === checks.length ? "很健康 👍" : passed >= 2 ? "还不错，有几项要注意" : "需要调整一下"}
               </p>
               <p className="mt-1 text-[13px] text-white/50">
-                每月收入 {rm(income)} · 开销 {rm(expense)}
-                {debt > 0 && ` · 还款 ${rm(debt)}`}
+                平均每月赚 {rm(income)} · 花 {rm(expense)} · 存 {rm(left)}
               </p>
             </div>
           </Panel>
@@ -136,28 +139,31 @@ export default async function CheckupPage() {
             ))}
           </div>
 
-          <SectionLabel>每月的钱去了哪里</SectionLabel>
+          <SectionLabel>{`最近 ${months.length} 个月`}</SectionLabel>
           <Panel className="p-4">
-            <div className="flex h-4 overflow-hidden rounded-full bg-white/10">
-              {[
-                { v: expense, c: "#d9748a" },
-                { v: debt, c: "#e9a84a" },
-                { v: Math.max(left, 0), c: "#7fcf9a" },
-              ].map((x, i) => (
-                <div key={i} style={{ width: `${income > 0 ? (x.v / Math.max(income, expense + debt)) * 100 : 0}%`, background: x.c }} />
+            <div className="flex flex-col gap-3">
+              {months.map((m) => (
+                <div key={m.ym}>
+                  <div className="mb-1 flex items-baseline justify-between text-[12px]">
+                    <span className="font-semibold text-white/80">{Number(m.ym.slice(5))}月</span>
+                    <span className={m.income - m.expense >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                      {m.income - m.expense >= 0 ? "存 " : "超支 "}
+                      {rm(Math.abs(m.income - m.expense))}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <div className="h-2 rounded-full bg-[#7fcf9a]" style={{ width: `${Math.max(1, (m.income / maxMonth) * 100)}%` }} />
+                    <div className="h-2 rounded-full bg-[#d9748a]" style={{ width: `${Math.max(1, (m.expense / maxMonth) * 100)}%` }} />
+                  </div>
+                </div>
               ))}
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[12px]">
-              <div><p className="text-white/45"><span className="text-[#d9748a]">●</span> 开销</p><p className="font-semibold">{rm(expense)}</p></div>
-              <div><p className="text-white/45"><span className="text-[#e9a84a]">●</span> 还款</p><p className="font-semibold">{rm(debt)}</p></div>
-              <div><p className="text-white/45"><span className="text-[#7fcf9a]">●</span> 剩下</p><p className={`font-semibold ${left < 0 ? "text-rose-400" : ""}`}>{rm(left)}</p></div>
-            </div>
             <p className="mt-3 border-t border-white/[0.06] pt-3 text-[12px] text-white/45">
-              建议：开销 ≤ {rm(income * 0.5)} · 每月存 / 投资 ≥ {rm(income * 0.2)}
+              <span className="text-[#7fcf9a]">●</span> 收入 <span className="ml-2 text-[#d9748a]">●</span> 开销 · 转账不算。建议每月开销 ≤ {rm(income * 0.5)}、存 ≥ {rm(income * 0.2)}
             </p>
           </Panel>
 
-          <SectionLabel>应急钱</SectionLabel>
+          <SectionLabel>紧急储备金</SectionLabel>
           <Panel className="p-4">
             <div className="mb-2 flex items-baseline justify-between">
               <span className="text-2xl font-bold">{rm(emergencyFund.current)}</span>
@@ -165,15 +171,11 @@ export default async function CheckupPage() {
             </div>
             <Bar ratio={emergencyFund.fundedRatio} color={emergencyFund.isFunded ? COLOR.good : COLOR.warn} />
             <p className="mt-3 text-[12px] text-white/45">
-              {s.emergencyFundGoal ? (
-                emergencyFund.isFunded ? "够了 ✅ 多出来的钱可以拿去投资。" : `还差 ${rm(emergencyFund.target - emergencyFund.current)}，每个月先存一点进去。`
-              ) : (
-                <>
-                  还没开应急钱的目标。去{" "}
-                  <Link href="/accounts?tab=goals" className="text-[#f0a3b3] underline">目标</Link>
-                  {" "}加一个叫「紧急储备金」的，存进去的钱会算在这里。
-                </>
-              )}
+              {!hasEmergency
+                ? "还没填。打开下面「我的数字」填你现在存了多少紧急储备金。"
+                : emergencyFund.isFunded
+                  ? "够了 ✅ 多出来的钱可以拿去投资。"
+                  : `目标是 6 个月开销。还差 ${rm(emergencyFund.target - emergencyFund.current)}，每个月先存一点进去。`}
             </p>
           </Panel>
 
@@ -197,7 +199,7 @@ export default async function CheckupPage() {
             </p>
             <ul className="mt-3 flex flex-col gap-2 text-[13px]">
               {[
-                { ok: emergencyFund.isFunded, t: "应急钱存够 6 个月" },
+                { ok: emergencyFund.isFunded, t: "紧急储备金存够 6 个月" },
                 { ok: dsr <= 0.4, t: `每月还款低过收入 40%（现在 ${pct(dsr)}）` },
                 { ok: saveRate >= 0.2, t: `每月固定存 / 投资 20%（现在 ${pct(Math.max(saveRate, 0))}）` },
               ].map((x) => (
@@ -224,41 +226,27 @@ export default async function CheckupPage() {
       ) : (
         <Panel className="mt-4 p-5 text-center">
           <p className="text-4xl">📝</p>
-          <p className="mt-2 font-semibold">还没有收入记录</p>
-          <p className="mt-1 text-[13px] text-white/50">记一个月的账，或在下面填你的月收入，就能看到体检结果。</p>
+          <p className="mt-2 font-semibold">还没有完整一个月的记录</p>
+          <p className="mt-1 text-[13px] text-white/50">记满一个月的账（收入和开销），下个月初就能看到体检结果。</p>
         </Panel>
       )}
 
-      <details open={!hasData} className="group mt-6 rounded-3xl border border-white/[0.07] bg-[#1c1f28] p-4">
+      <details open={hasData && !hasEmergency} className="group mt-6 rounded-3xl border border-white/[0.07] bg-[#1c1f28] p-4">
         <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] font-semibold">
-          ✏️ 我的数字
+          ✏️ 我的数字 <span className="ml-auto mr-2 text-[12px] font-normal text-white/40">收入开销不用填</span>
           <span className="text-white/40 transition group-open:rotate-90">›</span>
         </summary>
         <form action={upsertFinancialProfile} className="mt-4 flex flex-col gap-3">
-          <input type="hidden" name="spending_style" value={profile?.spending_style ?? ""} />
           <label className="text-xs text-white/45">
-            每月收入 RM
+            紧急储备金现在有 RM
             <input
-              name="monthly_income"
+              name="emergency_fund"
               type="number"
               step="0.01"
               min="0"
               inputMode="decimal"
-              defaultValue={Number(profile?.monthly_income) > 0 ? Number(profile?.monthly_income) : ""}
-              placeholder={s.trackedMonthlyIncome > 0 ? `留空 = 用记账的 ${rm(s.trackedMonthlyIncome)}` : "例如 4000"}
-              className={`${fieldClass} mt-1`}
-            />
-          </label>
-          <label className="text-xs text-white/45">
-            每月开销 RM
-            <input
-              name="monthly_expense_override"
-              type="number"
-              step="0.01"
-              min="0"
-              inputMode="decimal"
-              defaultValue={profile?.monthly_expense_override ?? ""}
-              placeholder={s.trackedMonthlyAverage > 0 ? `留空 = 用记账的 ${rm(s.trackedMonthlyAverage)}` : "例如 2000"}
+              defaultValue={profile?.emergency_fund ?? (s.emergencyFundGoal ? Number(s.emergencyFundGoal.current_amount) : "")}
+              placeholder="专门留着应急、不会动的钱"
               className={`${fieldClass} mt-1`}
             />
           </label>
@@ -271,7 +259,7 @@ export default async function CheckupPage() {
               min="0"
               inputMode="decimal"
               defaultValue={Number(profile?.existing_monthly_debt) > 0 ? Number(profile?.existing_monthly_debt) : ""}
-              placeholder="车贷、房贷、PTPTN、信用卡分期，没有就留空"
+              placeholder="车贷、房贷、PTPTN、分期，没有就留空"
               className={`${fieldClass} mt-1`}
             />
             {s.totalLiabilitiesBalance > 0 && !(debt > 0) && (

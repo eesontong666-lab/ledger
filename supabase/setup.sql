@@ -1046,3 +1046,6 @@ $$;
 drop trigger if exists transactions_classify on public.transactions;
 create trigger transactions_classify before insert or update on public.transactions
 for each row execute function public._transactions_classify();
+
+-- ---------- 体检：紧急储备金自己填（0024） ----------
+alter table public.financial_profile add column if not exists emergency_fund numeric(14,2);
