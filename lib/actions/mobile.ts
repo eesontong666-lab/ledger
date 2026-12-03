@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { CategoryType } from "@/lib/types";
 import { ASK_ACCOUNT, PROTECTED_CATEGORIES, SPLIT_CHOICE, splitIncome, todayISO } from "@/lib/mobile";
 import { identifyMerchant } from "@/lib/brands";
+import { findTime } from "@/lib/statementParser";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -418,38 +419,62 @@ export async function setCaptureDefaultAccount(formData: FormData) {
 
 export type StatementItem = {
   date: string;
+  time: string | null;
   description: string;
   amount: number;
   type: "expense" | "income";
   category: string;
 };
 
+// 比对象（人 / 商家 / 户口）时不算数的字：每笔转账都会有
+const GENERIC_WORDS = new Set(
+  "DUITNOW TRANSFER TRANSFERS FUND FUNDS QR PAYMENT PAY PAID TO FROM MAIN ACCOUNT SDN BHD THE AND FOR INSTANT IBG GIRO FPX DEBIT CREDIT CARD RECEIVED RECEIVE SENT RYT BANK BERHAD ENTERPRISE TRADING".split(" "),
+);
+function nameWords(text: string | null | undefined): string[] {
+  return (text ?? "")
+    .toUpperCase()
+    .split(/[^A-Z0-9\u4e00-\u9fff]+/)
+    .filter((w) => w.length >= 3 && !GENERIC_WORDS.has(w) && !/^\d+$/.test(w));
+}
+
 /**
- * PDF 账单里哪些已经记过了。同一种（支出/收入）、同样金额、日期差不超过一天，就当是同一笔：
- * 截图记的商家名字跟账单上的写法常常不一样，所以不比商家。一笔旧记录只能抵掉一笔。
+ * PDF 账单里哪些已经记过了。时间、金额、对方三样都对得上才算同一笔，不再记；有一样不同就照记。
+ * - 时间：两边都有时间就要同一分钟；有一边没写时间，就要同一天。
+ * - 金额：一样，而且同是支出或同是收入。
+ * - 对方：账单上的人名 / 商家 / 户口名，至少有一个字出现在旧记录的商家或截图文字里。
+ * 一笔旧记录只能抵掉一笔。
  */
 export async function findStatementDuplicates(items: StatementItem[]): Promise<boolean[]> {
   const { supabase } = await requireUser();
   if (!items.length) return [];
   const dates = items.map((i) => i.date).sort();
-  const shift = (iso: string, days: number) => {
-    const d = new Date(`${iso}T00:00:00Z`);
-    d.setUTCDate(d.getUTCDate() + days);
-    return d.toISOString().slice(0, 10);
-  };
   const { data: existing } = await supabase
     .from("transactions")
-    .select("type, amount, occurred_on")
-    .gte("occurred_on", shift(dates[0], -1))
-    .lte("occurred_on", shift(dates[dates.length - 1], 1));
+    .select("type, amount, occurred_on, merchant, raw_text")
+    .gte("occurred_on", dates[0])
+    .lte("occurred_on", dates[dates.length - 1]);
 
-  const pool = (existing ?? []).map((t) => ({ type: t.type, amount: Number(t.amount), date: t.occurred_on, used: false }));
-  const dayGap = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
+  const pool = (existing ?? []).map((t) => ({
+    type: t.type,
+    amount: Number(t.amount),
+    date: t.occurred_on,
+    time: findTime(t.raw_text ?? "", true),
+    haystack: ` ${nameWords(`${t.merchant ?? ""} ${t.raw_text ?? ""}`).join(" ")} `,
+    used: false,
+  }));
+
   return items.map((item) => {
-    // 先找同一天的，再找差一天的
-    const match =
-      pool.find((p) => !p.used && p.type === item.type && Math.abs(p.amount - item.amount) < 0.005 && p.date === item.date) ??
-      pool.find((p) => !p.used && p.type === item.type && Math.abs(p.amount - item.amount) < 0.005 && dayGap(p.date, item.date) <= 1);
+    const words = nameWords(item.description);
+    const match = pool.find(
+      (p) =>
+        !p.used &&
+        p.type === item.type &&
+        Math.abs(p.amount - item.amount) < 0.005 &&
+        p.date === item.date &&
+        (!item.time || !p.time || p.time === item.time) &&
+        words.length > 0 &&
+        words.some((w) => p.haystack.includes(` ${w} `)),
+    );
     if (match) match.used = true;
     return Boolean(match);
   });
@@ -478,6 +503,8 @@ export async function importStatement(
       amount: Math.round(i.amount * 100) / 100,
       occurred_on: i.date,
       merchant: i.description.slice(0, 80) || null,
+      // 留着日期和时间，下次导入时才比对得到
+      raw_text: `${i.date}${i.time ? ` ${i.time}` : ""} ${i.description}`.slice(0, 4000),
       category_id: findCategory(i.type, i.category) ?? fallback,
       asset_id: assetId,
       source: "pdf",

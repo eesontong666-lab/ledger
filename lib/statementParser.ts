@@ -8,7 +8,26 @@ export type StatementRow = {
   description: string;
   amount: number;
   type: TxType;
+  /** 交易时间 "14:58"（账单上有写才有） */
+  time: string | null;
 };
+
+/** 从一段字里找出交易时间，换成 24 小时制 "HH:MM"。datedOnly：只认紧跟在日期后面的（截图顶端的状态栏时间不算） */
+export function findTime(text: string, datedOnly = false): string | null {
+  const re = datedOnly
+    ? /\b\d{1,2}[\s\-/]*[a-z]{3,9}\.?[\s\-/,]*\d{2,4},?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?/i
+    : /\b(\d{1,2}):(\d{2})(?::\d{2})?\s*(am|pm)?\b/i;
+  // PDF 导入的记录存成 “2026-11-20 14:58 …”
+  const m = text.match(re) ?? (datedOnly ? text.match(/\b\d{4}-\d{2}-\d{2}\s+(\d{1,2}):(\d{2})()/) : null);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2]);
+  const ap = m[3]?.toLowerCase();
+  if (ap === "pm" && h < 12) h += 12;
+  if (ap === "am" && h === 12) h = 0;
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
 
 const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
@@ -73,6 +92,8 @@ function amountsIn(text: string): { amounts: Amount[]; rest: string } {
 
 function cleanDescription(text: string): string {
   return text
+    // Ryt 的账单：“UNIQLO TRX Card ••3749 Ref. ID: | Transaction date: 11 Nov” 只留店名
+    .replace(/\s(card\s*[•·*.]+\s*\d{4}|ref\.?\s*id\b|transaction date\b|\(dahulu dikenali)[\s\S]*$/i, "")
     .replace(/\b\d{1,2}:\d{2}(:\d{2})?\s*(am|pm)?\b/gi, " ")
     .replace(/(^|\s)20\d{2}(?=\s|$)/g, " ") // 换行掉下来的年份
     .replace(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{12,}\b/g, " ") // 参考编号
@@ -117,7 +138,16 @@ export function parseStatement(lines: string[], today: string): StatementRow[] {
       type = only.sign !== 0 ? (only.sign > 0 ? "income" : "expense") : INCOME_RE.test(description) ? "income" : "expense";
     }
     if (amount <= 0) return;
-    rows.push({ date: p.date, description: description || "（没有说明）", amount: Math.round(amount * 100) / 100, type });
+    // 卡的消费在账单上晚一两天才出现，真正的日期写在里面：“Transaction date: 05 Nov”
+    const real = p.text.join(" ").match(/transaction date:?\s*(\d{1,2}[\s\-/]*[a-z]{3,9}\.?(?:[\s\-/,]*\d{4})?)/i);
+    const realDate = real ? parseDate(real[1], +p.date.slice(0, 4), p.date)?.date : undefined;
+    rows.push({
+      date: realDate ?? p.date,
+      description: description || "（没有说明）",
+      amount: Math.round(amount * 100) / 100,
+      type,
+      time: findTime(p.text.join(" ")),
+    });
   };
 
   for (const raw of lines) {

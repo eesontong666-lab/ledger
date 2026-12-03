@@ -84,7 +84,7 @@ export function PdfImport({ accounts, today }: { accounts: { id: string; name: s
     setStatus("saving");
     const chosen: StatementItem[] = rows
       .filter((r) => r.checked)
-      .map((r) => ({ date: r.date, description: r.description, amount: r.amount, type: r.type, category: r.category }));
+      .map((r) => ({ date: r.date, time: r.time, description: r.description, amount: r.amount, type: r.type, category: r.category }));
     const result = await importStatement(chosen, account || null);
     if (result.message) {
       setError(result.message);
@@ -100,7 +100,7 @@ export function PdfImport({ accounts, today }: { accounts: { id: string; name: s
       <Panel className="p-6 text-center">
         <p className="text-4xl">✅</p>
         <p className="mt-3 text-lg font-bold">记好了 {added} 笔</p>
-        <p className="mt-1 text-sm text-white/50">已经记过的没有再记一次。</p>
+        <p className="mt-1 text-sm text-white/50">时间、金额、对方都一样的，没有再记一次。</p>
         <Link href="/home" className={`${primaryButton} mt-6 block`}>
           回首页
         </Link>
@@ -168,7 +168,7 @@ export function PdfImport({ accounts, today }: { accounts: { id: string; name: s
             <p className="text-[15px] font-semibold">
               找到 {rows.length} 笔{dupCount > 0 && <span className="text-white/50">，其中 {dupCount} 笔已经记过</span>}
             </p>
-            <p className="mt-1 text-xs text-white/45">打勾的才会记进去。已经记过的默认不勾；读错或不要的，把勾拿掉。</p>
+            <p className="mt-1 text-xs text-white/45">打勾的才会记进去。时间、金额、对方三样都跟旧记录一样的，标「已记过」、默认不勾。读错或不要的，把勾拿掉。</p>
             <select value={account} onChange={(e) => setAccount(e.target.value)} className={`${fieldClass} mt-3`}>
               <option value="">不记到账户（余额不变）</option>
               {accounts.map((a) => (
@@ -192,7 +192,8 @@ export function PdfImport({ accounts, today }: { accounts: { id: string; name: s
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px]">{r.description}</span>
                   <span className="block text-[11px] text-white/40">
-                    {r.date} · {r.category}
+                    {r.date}
+                    {r.time && ` ${r.time}`} · {r.category}
                     {r.duplicate && <span className="ml-1 rounded bg-white/10 px-1 text-white/60">已记过</span>}
                   </span>
                 </span>
