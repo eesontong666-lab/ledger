@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SaveButton } from "@/components/mobile/SaveButton";
 import { createClient } from "@/lib/supabase/server";
 import { createMobileAccount, createMobileGoal } from "@/lib/actions/mobile";
 import { ACCOUNT_TINTS, ASSET_EMOJI, LIABILITY_EMOJI, goalProgress, rm } from "@/lib/mobile";
@@ -141,9 +142,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
               </select>
               <input name="name" required placeholder="名称，例如 Daily Expenses、StashAway" className={fieldClass} />
               <input name="balance" inputMode="decimal" placeholder="当前余额 / 市值 RM" className={fieldClass} />
-              <button type="submit" className={pinkButton}>
-                保存
-              </button>
+              <SaveButton className={pinkButton}>保存</SaveButton>
             </form>
           </details>
         </>
@@ -210,9 +209,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                   ))}
                 </select>
               </label>
-              <button type="submit" className={pinkButton}>
-                保存
-              </button>
+              <SaveButton className={pinkButton}>保存</SaveButton>
             </form>
           </details>
         </>

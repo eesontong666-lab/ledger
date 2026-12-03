@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { deleteMobileTransaction, updateTransactionCategory, updateTransactionDetails } from "@/lib/actions/mobile";
-import { BackHeader, Panel, fieldClass, pinkButton } from "@/components/mobile/ui";
+import { BackHeader, Panel, fieldClass } from "@/components/mobile/ui";
+import { SaveAndBackForm, SaveButton } from "@/components/mobile/SaveButton";
 import { categoryEmoji, dayHeading, rm } from "@/lib/mobile";
 import { formatForeign } from "@/lib/fx";
 import { identifyMerchant } from "@/lib/brands";
@@ -96,7 +97,7 @@ export default async function TransactionDetailPage({ params }: { params: Promis
         ))}
       </Panel>
 
-      <form action={saveDetails} className="mt-5 flex flex-col gap-3 rounded-3xl border border-white/[0.07] bg-[#1c1f28] p-4">
+      <SaveAndBackForm action={saveDetails} className="mt-5 flex flex-col gap-3 rounded-3xl border border-white/[0.07] bg-[#1c1f28] p-4">
         <p className="text-[15px] font-semibold">✏️ 修改这笔</p>
         <label className="text-xs text-white/45">
           金额 RM
@@ -133,13 +134,11 @@ export default async function TransactionDetailPage({ params }: { params: Promis
           备注
           <input name="note" defaultValue={tx.note ?? ""} placeholder="选填" className={`${fieldClass} mt-1`} />
         </label>
-        <button type="submit" className={pinkButton}>
-          保存修改
-        </button>
+        <SaveButton>保存修改</SaveButton>
         <p className="text-xs leading-relaxed text-white/40">
-          改金额或换账户时，账户的余额会自动跟着调整。分类在上面那排按钮改。
+          改金额或换账户时，账户的余额会自动跟着调整。分类在上面那排按钮改。存好会回到上一页。
         </p>
-      </form>
+      </SaveAndBackForm>
 
       {tx.raw_text && (
         <details className="mt-4 rounded-2xl border border-white/[0.07] bg-[#1c1f28] px-5 py-3 text-sm">

@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { SaveButton } from "@/components/mobile/SaveButton";
 import { createClient } from "@/lib/supabase/server";
 import { setCaptureDefaultAccount, setCaptureIncomeAccount } from "@/lib/actions/mobile";
 import { BackHeader, Panel, SectionLabel, fieldClass, pinkButton, primaryButton } from "@/components/mobile/ui";
@@ -196,9 +197,7 @@ export default async function AutomationPage() {
                 ))}
                 <option value="">不记到账户 / No account</option>
               </select>
-              <button type="submit" className={`${pinkButton} shrink-0`}>
-                <T zh="保存" en="Save" />
-              </button>
+              <SaveButton className={`${pinkButton} shrink-0`}><T zh="保存" en="Save" /></SaveButton>
             </form>
             <p className="mt-2 text-xs text-white/40">
               <T
@@ -221,9 +220,7 @@ export default async function AutomationPage() {
                   </option>
                 ))}
               </select>
-              <button type="submit" className={`${pinkButton} shrink-0`}>
-                <T zh="保存" en="Save" />
-              </button>
+              <SaveButton className={`${pinkButton} shrink-0`}><T zh="保存" en="Save" /></SaveButton>
             </form>
             <p className="mt-2 text-xs leading-relaxed text-white/40">
               <T

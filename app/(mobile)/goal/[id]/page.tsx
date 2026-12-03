@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SaveButton } from "@/components/mobile/SaveButton";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { addGoalSaving, deleteMobileGoal, linkGoalAccount } from "@/lib/actions/mobile";
@@ -92,9 +93,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
               </option>
             ))}
           </select>
-          <button type="submit" className={`${pinkButton} shrink-0`}>
-            保存
-          </button>
+          <SaveButton className={`${pinkButton} shrink-0`}>保存</SaveButton>
         </form>
         <p className="mt-2 text-xs leading-relaxed text-white/40">
           {linked ? (
@@ -116,9 +115,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
           <Panel className="p-4">
             <form action={save} className="flex gap-2">
               <input name="amount" required inputMode="decimal" placeholder="这次存了多少 RM" className={fieldClass} />
-              <button type="submit" className={`${pinkButton} shrink-0`}>
-                存入
-              </button>
+              <SaveButton className={`${pinkButton} shrink-0`}>存入</SaveButton>
             </form>
             {(contributions ?? []).length > 0 && (
               <div className="mt-3 divide-y divide-white/[0.06]">
