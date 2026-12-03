@@ -24,8 +24,8 @@ export default async function AccountTypesPage() {
       <Panel className="p-4">
         <form action={createAccountGroup} className="flex flex-col gap-3">
           <div className="flex gap-2">
-            <input name="icon" placeholder="🗂️" maxLength={4} className={`${fieldClass} w-16 shrink-0 text-center text-xl`} />
-            <input name="name" required maxLength={16} placeholder="名称，例如 旅行基金、电子钱包" className={fieldClass} />
+            <input name="icon" placeholder="🗂️" maxLength={4} className={`${fieldClass} !w-16 shrink-0 text-center text-xl`} />
+            <input name="name" required maxLength={16} placeholder="名称，例如 旅行基金、电子钱包" className={`${fieldClass} min-w-0 flex-1`} />
           </div>
           <SaveButton className={pinkButton}>加进去</SaveButton>
         </form>
