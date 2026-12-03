@@ -16,6 +16,8 @@ export type FeedItem = {
   fromScreenshot: boolean;
   /** 原本是外币时，例如 “USD 10.00” */
   original?: string | null;
+  /** 转账（转给朋友、自己户口之间）：余额照变，但不算收入 / 支出 */
+  transfer?: boolean;
 };
 
 export function HomeFeed({
@@ -80,7 +82,7 @@ export function HomeFeed({
       <div className="flex flex-col gap-5">
         {groups.map(([date, list]) => {
           const { label, weekday } = dayHeading(date);
-          const dayExpense = list.filter((i) => i.type === "expense").reduce((s, i) => s + i.amount, 0);
+          const dayExpense = list.filter((i) => i.type === "expense" && !i.transfer).reduce((s, i) => s + i.amount, 0);
           return (
             <section key={date}>
               <div className="mb-2 flex items-center justify-between px-1">
@@ -103,7 +105,7 @@ export function HomeFeed({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-semibold">{item.title}</p>
                       <p className="text-[13px] text-white/45">{item.category}</p>
-                      {(item.account || item.fromScreenshot || item.original) && (
+                      {(item.account || item.fromScreenshot || item.original || item.transfer) && (
                         <div className="mt-1 flex gap-1.5">
                           {item.account && (
                             <span className="max-w-[140px] truncate rounded-md border border-[#d9748a]/40 bg-[#d9748a]/10 px-1.5 py-0.5 text-[11px] text-[#f0a3b3]">
@@ -115,6 +117,9 @@ export function HomeFeed({
                               {item.original}
                             </span>
                           )}
+                          {item.transfer && (
+                            <span className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] text-white/60">🔁 转账·不算</span>
+                          )}
                           {item.fromScreenshot && (
                             <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] text-white/60">📸 截图</span>
                           )}
@@ -123,7 +128,7 @@ export function HomeFeed({
                     </div>
                     <span
                       className={`shrink-0 text-[15px] font-semibold ${
-                        item.type === "income" ? "text-emerald-400" : "text-rose-400"
+                        item.transfer ? "text-white/40" : item.type === "income" ? "text-emerald-400" : "text-rose-400"
                       }`}
                     >
                       {item.type === "income" ? "+" : signed ? "-" : ""}

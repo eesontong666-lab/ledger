@@ -197,7 +197,7 @@ export function PdfImport({
               {dupCount > 0 && <span className="text-white/50">，{dupCount} 笔已经记过</span>}
               {moveCount > 0 && <span className="text-white/50">，{moveCount} 笔是自己户口之间转钱</span>}
             </p>
-            <p className="mt-1 text-xs text-white/45">打勾的才会记进去。时间、金额、对方三样都跟旧记录一样的标「已记过」；钱在你自己的户口之间转（包括 Ryt Pocket）标「自己户口之间」，不算收入也不算支出。这两种默认不勾。</p>
+            <p className="mt-1 text-xs text-white/45">打勾的才会记进去。时间、金额、对方三样都跟旧记录一样的标「已记过」；钱在你自己的户口之间转（包括 Ryt Pocket）标「自己户口之间」，不算收入也不算支出。这两种默认不勾。转给朋友 / 朋友转来的钱记进去后会标成「转账」，余额照变，但不算收入或支出。</p>
             <select value={account} onChange={(e) => setAccount(e.target.value)} className={`${fieldClass} mt-3`}>
               <option value="">不记到账户（余额不变）</option>
               {accounts.map((a) => (

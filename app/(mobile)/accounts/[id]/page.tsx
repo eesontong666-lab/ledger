@@ -18,7 +18,7 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
     supabase.from("assets").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("transactions")
-      .select("id, type, amount, occurred_on, note, merchant, category_id, source, created_at, original_amount, original_currency")
+      .select("id, type, amount, occurred_on, note, merchant, category_id, source, created_at, original_amount, original_currency, is_transfer")
       .eq("asset_id", id)
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
@@ -42,6 +42,7 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
       emoji: categoryEmoji(category, catIcon.get(t.category_id)),
       account: null,
       fromScreenshot: t.source === "screenshot",
+      transfer: t.is_transfer,
       original:
         t.original_amount && t.original_currency
           ? formatForeign(Number(t.original_amount), t.original_currency)
@@ -50,8 +51,8 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
   });
 
   const thisMonth = items.filter((i) => i.date >= start && i.date < end);
-  const out = thisMonth.filter((i) => i.type === "expense").reduce((s, i) => s + i.amount, 0);
-  const inn = thisMonth.filter((i) => i.type === "income").reduce((s, i) => s + i.amount, 0);
+  const out = thisMonth.filter((i) => i.type === "expense" && !i.transfer).reduce((s, i) => s + i.amount, 0);
+  const inn = thisMonth.filter((i) => i.type === "income" && !i.transfer).reduce((s, i) => s + i.amount, 0);
 
   return (
     <>

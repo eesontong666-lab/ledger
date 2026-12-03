@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { deleteMobileTransaction, updateTransactionCategory, updateTransactionDetails } from "@/lib/actions/mobile";
+import { deleteMobileTransaction, setTransactionTransfer, updateTransactionCategory, updateTransactionDetails } from "@/lib/actions/mobile";
 import { BackHeader, Panel, fieldClass } from "@/components/mobile/ui";
 import { SaveAndBackForm, SaveButton } from "@/components/mobile/SaveButton";
 import { categoryEmoji, dayHeading, rm } from "@/lib/mobile";
@@ -23,6 +23,7 @@ export default async function TransactionDetailPage({ params }: { params: Promis
   const asset = (assets ?? []).find((a) => a.id === tx.asset_id);
   const changeCategory = updateTransactionCategory.bind(null, id);
   const saveDetails = updateTransactionDetails.bind(null, id);
+  const toggleTransfer = setTransactionTransfer.bind(null, id, !tx.is_transfer);
   const { label: day, weekday } = dayHeading(tx.occurred_on);
 
   async function remove() {
@@ -54,7 +55,7 @@ export default async function TransactionDetailPage({ params }: { params: Promis
           {categoryEmoji(label, current?.icon)}
         </div>
         <p className="mt-3 text-lg font-semibold">{tx.merchant || tx.note || label}</p>
-        <p className={`mt-1 text-4xl font-bold ${tx.type === "income" ? "text-emerald-400" : "text-rose-400"}`}>
+        <p className={`mt-1 text-4xl font-bold ${tx.is_transfer ? "text-white/45" : tx.type === "income" ? "text-emerald-400" : "text-rose-400"}`}>
           {tx.type === "income" ? "+" : "-"}
           {rm(Number(tx.amount))}
         </p>
@@ -96,6 +97,20 @@ export default async function TransactionDetailPage({ params }: { params: Promis
           </div>
         ))}
       </Panel>
+
+      <form action={toggleTransfer} className="mt-4 rounded-3xl border border-white/[0.07] bg-[#1c1f28] p-4">
+        <p className="text-[15px] font-semibold">
+          {tx.is_transfer ? "🔁 这笔是转账，不算" + (tx.type === "income" ? "收入" : "支出") : tx.type === "income" ? "✅ 这笔算收入" : "✅ 这笔算支出"}
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-white/45">
+          {tx.is_transfer
+            ? "转给朋友、朋友转来、自己户口之间搬钱，都不算进收支统计（账户余额照样会变）。如果这笔其实是真的花费或收入，按下面改。"
+            : "转给朋友、朋友转来、自己户口之间搬钱的，可以标成转账，统计就不会算进去（余额不变）。"}
+        </p>
+        <SaveButton className="mt-3 w-full rounded-full border border-white/10 bg-[#232733] py-3 text-sm font-semibold text-white/80 active:bg-[#2a2e3a]">
+          {tx.is_transfer ? (tx.type === "income" ? "改成：算收入" : "改成：算支出") : "改成：转账，不算"}
+        </SaveButton>
+      </form>
 
       <SaveAndBackForm action={saveDetails} className="mt-5 flex flex-col gap-3 rounded-3xl border border-white/[0.07] bg-[#1c1f28] p-4">
         <p className="text-[15px] font-semibold">✏️ 修改这笔</p>

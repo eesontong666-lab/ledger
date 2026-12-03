@@ -273,16 +273,19 @@ export type Database = {
       }
       profiles: {
         Row: {
+          bank_name: string | null
           created_at: string
           display_name: string | null
           id: string
         }
         Insert: {
+          bank_name?: string | null
           created_at?: string
           display_name?: string | null
           id: string
         }
         Update: {
+          bank_name?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -332,6 +335,7 @@ export type Database = {
           category_id: string
           created_at: string
           id: string
+          is_transfer: boolean
           merchant: string | null
           needs_account: boolean
           needs_review: boolean
@@ -350,6 +354,7 @@ export type Database = {
           created_at?: string
           id?: string
           asset_id?: string | null
+          is_transfer?: boolean
           merchant?: string | null
           needs_account?: boolean
           needs_review?: boolean
@@ -368,6 +373,7 @@ export type Database = {
           created_at?: string
           id?: string
           asset_id?: string | null
+          is_transfer?: boolean
           merchant?: string | null
           needs_account?: boolean
           needs_review?: boolean

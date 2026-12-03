@@ -37,6 +37,7 @@ export async function getFinancialSnapshot(): Promise<FinancialSnapshot> {
         .from("transactions")
         .select("amount")
         .eq("type", "expense")
+        .eq("is_transfer", false)
         .gte("occurred_on", threeMonthsAgo.toISOString().slice(0, 10)),
     ]);
 

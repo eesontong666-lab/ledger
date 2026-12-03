@@ -10,6 +10,7 @@ export const CATEGORY_EMOJI: Record<string, string> = {
   工资: "💼",
   奖金: "🎁",
   投资收益: "📈",
+  利息: "🏦",
   其他收入: "💰",
   衣: "👕",
   食: "🍜",
@@ -24,7 +25,7 @@ export function categoryEmoji(label: string | undefined | null, icon?: string | 
 }
 
 /** 这些分类是识别规则和收入分配会用到的，不能删 */
-export const PROTECTED_CATEGORIES = ["衣", "食", "住", "行", "其他支出", "其他收入"];
+export const PROTECTED_CATEGORIES = ["衣", "食", "住", "行", "其他支出", "其他收入", "利息"];
 
 export const ASSET_EMOJI: Record<string, string> = {
   cash: "💵",

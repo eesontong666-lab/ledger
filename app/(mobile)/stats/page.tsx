@@ -9,7 +9,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
 
   const [{ data: txs }, { data: categories }] = await Promise.all([
-    supabase.from("transactions").select("type, amount, occurred_on, category_id").gte("occurred_on", start).lt("occurred_on", end),
+    supabase.from("transactions").select("type, amount, occurred_on, category_id").eq("is_transfer", false).gte("occurred_on", start).lt("occurred_on", end),
     supabase.from("categories").select("id, label_zh, type, sort_order, icon").order("sort_order").order("label_zh"),
   ]);
 

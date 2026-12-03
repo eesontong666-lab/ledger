@@ -29,6 +29,7 @@ export default async function DashboardPage() {
     supabase
       .from("transactions")
       .select("*")
+      .eq("is_transfer", false)
       .gte("occurred_on", monthStart)
       .lt("occurred_on", monthEnd),
     supabase.from("categories").select("*"),

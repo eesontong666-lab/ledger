@@ -38,18 +38,28 @@ export default async function MonthListPage({ searchParams }: { searchParams: Pr
   const prev = monthRange(shiftMonth(year, month, -1));
   const supabase = await createClient();
 
-  const [{ data: txs }, { data: prevTxs }, { data: categories }, { data: assets }] = await Promise.all([
+  const [{ data: txs }, { data: prevTxs }, { data: categories }, { data: assets }, { data: transferTxs }] = await Promise.all([
     supabase
       .from("transactions")
       .select("id, type, amount, occurred_on, note, merchant, category_id, asset_id, source, created_at, original_amount, original_currency")
       .eq("type", type)
+      .eq("is_transfer", false)
       .gte("occurred_on", start)
       .lt("occurred_on", end)
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false }),
-    supabase.from("transactions").select("amount, category_id").eq("type", type).gte("occurred_on", prev.start).lt("occurred_on", prev.end),
+    supabase.from("transactions").select("amount, category_id").eq("type", type).eq("is_transfer", false).gte("occurred_on", prev.start).lt("occurred_on", prev.end),
     supabase.from("categories").select("id, label_zh, icon"),
     supabase.from("assets").select("id, name"),
+    supabase
+      .from("transactions")
+      .select("id, type, amount, occurred_on, note, merchant, category_id, asset_id, source, created_at, original_amount, original_currency")
+      .eq("type", type)
+      .eq("is_transfer", true)
+      .gte("occurred_on", start)
+      .lt("occurred_on", end)
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false }),
   ]);
 
   const catById = new Map((categories ?? []).map((c) => [c.id, c]));
@@ -58,7 +68,7 @@ export default async function MonthListPage({ searchParams }: { searchParams: Pr
   const total = list.reduce((s, t) => s + Number(t.amount), 0);
   const prevTotal = (prevTxs ?? []).reduce((s, t) => s + Number(t.amount), 0);
 
-  const items: FeedItem[] = list.map((t) => {
+  const toItem = (t: (typeof list)[number], transfer = false): FeedItem => {
     const c = catById.get(t.category_id);
     const label = c?.label_zh ?? "其他";
     return {
@@ -72,8 +82,12 @@ export default async function MonthListPage({ searchParams }: { searchParams: Pr
       account: t.asset_id ? (assetName.get(t.asset_id) ?? null) : null,
       fromScreenshot: t.source === "screenshot",
       original: t.original_amount && t.original_currency ? formatForeign(Number(t.original_amount), t.original_currency) : null,
+      transfer,
     };
-  });
+  };
+  const items: FeedItem[] = list.map((t) => toItem(t));
+  const transferItems: FeedItem[] = (transferTxs ?? []).map((t) => toItem(t, true));
+  const transferTotal = transferItems.reduce((sum, t) => sum + t.amount, 0);
 
   // 按分类
   const byCat = new Map<string, { amount: number; count: number }>();
@@ -295,6 +309,21 @@ export default async function MonthListPage({ searchParams }: { searchParams: Pr
 
       <SectionLabel>{isExpense ? "这个月的每一笔支出" : "这个月的每一笔收入"}</SectionLabel>
       <HomeFeed items={items} emptyText={isExpense ? "这个月还没有支出。" : "这个月还没有收入。"} />
+
+      {transferItems.length > 0 && (
+        <details className="mt-6 rounded-3xl border border-white/[0.07] bg-[#1c1f28] p-4">
+          <summary className="cursor-pointer text-[14px] font-semibold text-white/70">
+            🔁 另外 {transferItems.length} 笔转账 {rm(transferTotal)}，没算进{isExpense ? "支出" : "收入"}
+          </summary>
+          <p className="mb-4 mt-2 text-xs leading-relaxed text-white/45">
+            {isExpense
+              ? "转给朋友（没写用途）、转给自己、自己户口之间搬钱，都不算花掉。转给公司或你写了备注、改了分类的会照算。"
+              : "朋友转来的、自己户口之间搬的钱不算收入。只有你自己记的工资、利息、退款这些才算。"}
+            如果哪一笔其实要算，点进去按「改成：算{isExpense ? "支出" : "收入"}」。
+          </p>
+          <HomeFeed items={transferItems} />
+        </details>
+      )}
     </>
   );
 }

@@ -246,7 +246,8 @@ export function findDirection(lines: string[]): TxType {
 const INCOME_RULES: [RegExp, string][] = [
   [/salary|gaji|payroll|wages|薪水|薪资|工资|月薪/i, "工资"],
   [/bonus|incentive|commission|花红|奖金|佣金/i, "奖金"],
-  [/dividend|interest|dividen|faedah|hibah|股息|利息|分红/i, "投资收益"],
+  [/interest|faedah|hibah|利息/i, "利息"],
+  [/dividend|dividen|股息|分红/i, "投资收益"],
 ];
 
 export function guessIncome(text: string): { label: string; known: boolean } {

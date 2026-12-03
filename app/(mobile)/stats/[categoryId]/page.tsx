@@ -25,12 +25,13 @@ export default async function CategoryDetailPage({
       .from("transactions")
       .select("id, type, amount, occurred_on, note, merchant, asset_id, source, created_at, original_amount, original_currency")
       .eq("category_id", categoryId)
+      .eq("is_transfer", false)
       .gte("occurred_on", start)
       .lt("occurred_on", end)
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase.from("assets").select("id, name"),
-    supabase.from("transactions").select("amount").eq("type", "expense").gte("occurred_on", start).lt("occurred_on", end),
+    supabase.from("transactions").select("amount").eq("type", "expense").eq("is_transfer", false).gte("occurred_on", start).lt("occurred_on", end),
   ]);
   if (!category) notFound();
 

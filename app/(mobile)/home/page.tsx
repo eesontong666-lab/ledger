@@ -14,13 +14,13 @@ export default async function HomePage() {
     await Promise.all([
       supabase
         .from("transactions")
-        .select("id, type, amount, occurred_on, note, merchant, category_id, asset_id, source, created_at, original_amount, original_currency, needs_review, needs_account")
+        .select("id, type, amount, occurred_on, note, merchant, category_id, asset_id, source, created_at, original_amount, original_currency, needs_review, needs_account, is_transfer")
         .order("occurred_on", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(200),
       supabase.from("categories").select("id, label_zh, type, icon, sort_order").order("sort_order").order("label_zh"),
       supabase.from("assets").select("id, name"),
-      supabase.from("transactions").select("type, amount").gte("occurred_on", start).lt("occurred_on", end),
+      supabase.from("transactions").select("type, amount").eq("is_transfer", false).gte("occurred_on", start).lt("occurred_on", end),
     ]);
 
   const catName = new Map((categories ?? []).map((c) => [c.id, c.label_zh]));
@@ -39,6 +39,7 @@ export default async function HomePage() {
       emoji: categoryEmoji(category, catIcon.get(t.category_id)),
       account: t.asset_id ? (assetName.get(t.asset_id) ?? null) : null,
       fromScreenshot: t.source === "screenshot",
+      transfer: t.is_transfer,
       original:
         t.original_amount && t.original_currency
           ? formatForeign(Number(t.original_amount), t.original_currency)

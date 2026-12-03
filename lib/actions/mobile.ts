@@ -157,6 +157,15 @@ export async function updateTransactionCategory(id: string, formData: FormData) 
   revalidatePath(`/tx/${id}`);
 }
 
+/** 这笔算不算收入 / 支出：转账（转给朋友、自己户口之间）不算，余额照样变 */
+export async function setTransactionTransfer(id: string, isTransfer: boolean) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase.from("transactions").update({ is_transfer: isTransfer }).eq("id", id).eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateMobile();
+  revalidatePath(`/tx/${id}`);
+}
+
 export async function createMobileAccount(formData: FormData) {
   const { supabase, user } = await requireUser();
   const type = String(formData.get("kind"));
