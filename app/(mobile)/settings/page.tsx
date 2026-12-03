@@ -39,8 +39,6 @@ export default function SettingsPage() {
         <span className="text-xl text-white/40">›</span>
       </Link>
       <div className="grid grid-cols-3 gap-3">
-        <Tile href="/credit-cards" icon="💳" label="信用卡推荐" />
-        <Tile href="/dashboard" icon="🖥️" label="完整版" />
         <Tile href="/settings/update" icon="🔄" label="版本与更新" />
       </div>
 

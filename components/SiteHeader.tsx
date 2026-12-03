@@ -3,14 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/Button";
 
-const NAV_ITEMS = [
-  // 财务规划师的重点是体检；记账和账户在手机版首页 / 账户页已经有了
-  { href: "/checkup", label: "🩺 财务体检" },
-  { href: "/goals", label: "目标储蓄" },
-  { href: "/credit-cards", label: "信用卡推荐" },
-  { href: "/dashboard", label: "总览" },
-];
-
 export async function SiteHeader() {
   const supabase = await createClient();
   const {
@@ -35,19 +27,6 @@ export async function SiteHeader() {
           </Link>
         )}
       </div>
-      {user && (
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2 text-sm">
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="whitespace-nowrap rounded-md px-3 py-1.5 text-black/70 hover:bg-black/5 dark:text-white/70 dark:hover:bg-white/10"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-      )}
     </header>
   );
 }
