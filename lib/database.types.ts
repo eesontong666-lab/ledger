@@ -435,6 +435,10 @@ export type Database = {
         Args: { p_id: string; p_amount: number; p_merchant: string; p_occurred_on: string; p_note: string }
         Returns: undefined
       }
+      capture_set_transfer: {
+        Args: { p_id: string; p_token: string; p_transfer: boolean }
+        Returns: Json
+      }
       capture_set_category: {
         Args: { p_token: string; p_id: string; p_category_label: string; p_remember?: boolean }
         Returns: Json

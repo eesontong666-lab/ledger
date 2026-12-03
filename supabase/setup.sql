@@ -514,6 +514,7 @@ begin
   return json_build_object(
     'id', v_id, 'type', v_type, 'category', v_label, 'learned', v_learned, 'needs_review', v_review,
     'needs_account', v_need_account,
+    'is_transfer', (select is_transfer from public.transactions where id = v_id),
     'account', (select name from public.assets where id = v_asset),
     'accounts', case when v_need_account then
       (select json_agg(name order by created_at) from public.assets where user_id = v_user) end);
@@ -1049,3 +1050,25 @@ for each row execute function public._transactions_classify();
 
 -- ---------- 体检：紧急储备金自己填（0024） ----------
 alter table public.financial_profile add column if not exists emergency_fund numeric(14,2);
+
+-- ---------- 截图认出是转账时问用户（0025） ----------
+create or replace function public.capture_set_transfer(p_token text, p_id uuid, p_transfer boolean)
+returns json
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  v_user uuid;
+begin
+  select user_id into v_user from public.capture_tokens
+  where token_hash = encode(extensions.digest(p_token, 'sha256'), 'hex');
+  if v_user is null then
+    raise exception 'invalid token' using errcode = '28000';
+  end if;
+  update public.transactions set is_transfer = p_transfer, needs_review = false
+  where id = p_id and user_id = v_user;
+  return json_build_object('is_transfer', p_transfer);
+end;
+$$;
+revoke all on function public.capture_set_transfer(text, uuid, boolean) from public;
+grant execute on function public.capture_set_transfer(text, uuid, boolean) to anon, authenticated;

@@ -101,6 +101,21 @@ export async function handleCapture(request: Request, token: string | undefined)
   const accountAsk = result.needs_account && result.id ? accountQuestion(result.id, result.accounts, summary, parsed.type) : {};
   const tail = filedUnder;
 
+  // 认出是转账：先记成「不算收支」，同时让快捷指令弹出选单问：普通转账，还是要算支出 / 收入哪一类
+  if (result.is_transfer && result.id) {
+    return reply(200, `🔁 已记转账 ${summary}（不算${income ? "收入" : "支出"}）${tail}`, {
+      parsed,
+      amountMYR,
+      category,
+      ...accountAsk,
+      ask: 1,
+      id: result.id,
+      remember: 0,
+      question: `${summary}\n这笔是普通转账，还是要记${income ? "收入" : "支出"}？`,
+      choices: [TRANSFER_CHOICE, ...(await categoryChoices(supabase, parsed.type)).map((c) => c.text)],
+    });
+  }
+
   // 分类拿不准：这笔已经先记下了（暂时放在 category），同时让快捷指令弹出选单问用户。
   // 旧版快捷指令不认识 ask，只会显示 message；那笔会留在 App 首页的“还没分类”里等用户选。
   if (result.needs_review && result.id) {
@@ -132,12 +147,17 @@ export async function handleCapture(request: Request, token: string | undefined)
 
 type Db = ReturnType<typeof createClient<Database>>;
 
+/** 转账选单的第一个选项：选了就不算收支 */
+const TRANSFER_CHOICE = "🔁 普通转账（不算）";
+
 // capture_transaction 返回的东西
 type SavedOne = {
   id?: string;
   category?: string;
   needs_review?: boolean;
   needs_account?: boolean;
+  /** 认出是转账（转给朋友 / 朋友转来 / 自己户口之间），默认不算收支 */
+  is_transfer?: boolean;
   /** 已经自动记到的账户名字（没有就是 null） */
   account?: string | null;
   /** 需要问的时候，用户所有账户的名字 */
@@ -251,6 +271,17 @@ export async function handleSetCategory(request: Request, token: string | undefi
 
   const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
   const picked = String(body.category ?? "").trim();
+  const id = String(body.id ?? "");
+
+  if (picked === TRANSFER_CHOICE || picked.includes("普通转账")) {
+    const { error } = await supabase.rpc("capture_set_transfer", { p_token: token, p_id: id, p_transfer: true });
+    if (error) {
+      if (error.message.includes("invalid token")) return reply(401, "密钥无效或已重新生成。");
+      return reply(500, "没有保存成功，请打开 App 再选一次。");
+    }
+    return reply(200, "👌 记成普通转账，不算收支", { transfer: true });
+  }
+
   const all = await categoryChoices(supabase);
   // 先找完全一样的；找不到再看选的那串字里包含哪个分类名（名字长的先比，免得“食”抢了“零食”）
   const choice =
@@ -260,7 +291,7 @@ export async function handleSetCategory(request: Request, token: string | undefi
 
   const { error } = await supabase.rpc("capture_set_category", {
     p_token: token,
-    p_id: String(body.id ?? ""),
+    p_id: id,
     p_category_label: label,
     p_remember: !(body.remember === 0 || body.remember === "0" || body.remember === false),
   });
@@ -268,7 +299,9 @@ export async function handleSetCategory(request: Request, token: string | undefi
     if (error.message.includes("invalid token")) return reply(401, "密钥无效或已重新生成。");
     return reply(500, "分类没有保存成功，请打开 App 再选一次。");
   }
-  return reply(200, `👌 已归到「${label.replace("支出", "")}」`, { category: label });
+  // 选了分类 = 这笔要算收支（转账选单里选的也一样）
+  await supabase.rpc("capture_set_transfer", { p_token: token, p_id: id, p_transfer: false });
+  return reply(200, `👌 已归到「${label.replace("支出", "").replace("收入", "")}」`, { category: label });
 }
 
 /** 快捷指令弹出账户选单后，把用户选的账户送回来（body: { ids, account: 账户名字 }） */
