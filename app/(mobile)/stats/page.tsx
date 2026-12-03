@@ -67,14 +67,20 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Panel className="p-4">
-          <p className="text-xs text-white/45">支出</p>
-          <p className="mt-1 text-xl font-bold text-rose-400">{rm(totalExpense)}</p>
-        </Panel>
-        <Panel className="p-4">
-          <p className="text-xs text-white/45">收入</p>
-          <p className="mt-1 text-xl font-bold text-emerald-400">{rm(totalIncome)}</p>
-        </Panel>
+        <Link href={`/stats/list?type=expense&m=${ym}`} className="active:opacity-70">
+          <Panel className="p-4">
+            <p className="text-xs text-white/45">支出 ›</p>
+            <p className="mt-1 text-xl font-bold text-rose-400">{rm(totalExpense)}</p>
+            <p className="mt-1 text-[11px] text-white/35">看明细和分析</p>
+          </Panel>
+        </Link>
+        <Link href={`/stats/list?type=income&m=${ym}`} className="active:opacity-70">
+          <Panel className="p-4">
+            <p className="text-xs text-white/45">收入 ›</p>
+            <p className="mt-1 text-xl font-bold text-emerald-400">{rm(totalIncome)}</p>
+            <p className="mt-1 text-[11px] text-white/35">看明细和分析</p>
+          </Panel>
+        </Link>
       </div>
 
       <SectionLabel>每日支出</SectionLabel>
