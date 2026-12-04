@@ -1,81 +1,139 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Ledger 更新指南</title><link rel="stylesheet" href="base.css"></head><body>
-<div class="cover">
-  <div class="logo"><i></i></div>
-  <h1>Ledger 手机记账<br>更新指南</h1>
-  <p>给已经装好的人：更新到最新版本，<b style="color:#fff">账本资料全部保留</b>。</p>
-  <div class="meta">只做一次 · 大约 5 分钟 · 之后每天自动更新 · 版本 v1.1 · 2026-10-28</div>
-</div>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Ledger 手机记账 · 更新指南</title><link rel="stylesheet" href="guide.css">
+<style>
+.cover h1 { margin-top: 26mm; }
+.keep { display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-top: 10mm; position:relative; z-index:1; }
+.keep div { background: rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:12px; }
+.keep b { display:block; font-size:11pt; }
+.keep small { color: rgba(238,247,242,.65); font-size: 9pt; line-height:1.5; display:block; margin-top:3px; }
+.which { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin: 6px 0 12px; }
+.which > div { border-radius:16px; padding:13px 15px; break-inside: avoid; }
+.which .a { background: var(--mint); border:1px solid var(--mint2); }
+.which .b { background: var(--warnbg); border:1px solid var(--warnline); }
+.which h4 { font-size: 11.5pt; margin-bottom: 4px; }
+.which p { font-size: 9.6pt; margin: 0; }
+</style></head><body>
 
-<h2>更新后什么都不会变</h2>
-<div class="box">
-  <ul style="margin:0">
-    <li>账本里的交易、账户、目标、分类：<b>全部保留</b></li>
-    <li>App 网址、6 位密码：<b>不变</b></li>
-    <li>已经装好的快捷指令：<b>照样能用</b></li>
-  </ul>
-</div>
+<section class="cover">
+  <div class="brand"><div class="logo"><i></i></div>LEDGER</div>
+  <h1>手机记账<br><span>更新指南</span></h1>
+  <p class="lead">给已经在用的人。更新的只是 App 本身，你的账本一笔都不会少。</p>
+  <div class="pills"><span>⏱️ 大约 5 分钟</span><span>📱 手机就能做</span><span>🔁 做一次，以后每天自动更新</span></div>
+  <div class="keep">
+    <div><b>✅ 账本全部保留</b><small>交易、账户、余额、分类、储蓄目标，一笔都不会少</small></div>
+    <div><b>✅ 网址和密码不变</b><small>主屏幕的图标、6 位密码照常用</small></div>
+    <div><b>✅ 快捷指令不用换</b><small>敲两下记账照样能用，新选单也会自动出现</small></div>
+  </div>
+  <div class="toc" style="grid-template-columns:repeat(3,1fr)">
+    <div><em>1</em><b>先看你是哪一种</b><small>10 秒就知道</small></div>
+    <div><em>2</em><b>更新</b><small>2–3 个步骤</small></div>
+    <div><em>3</em><b>更新后做两件事</b><small>让新功能更准</small></div>
+  </div>
+  <div class="meta">版本 v2.0 · 2026 年 12 月 · 在线版本 eesontong666-lab.github.io/ledger/update.html</div>
+</section>
 
-<h2>这次更新有什么新东西</h2>
-<ul>
-  <li><b>一张截图记一整天</b>：截银行的活动列表，里面每一笔支出都会记下，已经记过的自动跳过。</li>
-  <li><b>拿不准就问你</b>：截图后弹出选单问「用哪个账户付的？」「这笔算哪一类？」。</li>
-  <li><b>认得常见商家</b>（McDonald's、Petronas、BHP、Grab…），改过一次分类就记住。</li>
-  <li><b>自己加分类</b>（设置 → 🏷️ 分类），每一笔的金额、商家、日期、账户都能改。</li>
-  <li><b>外币换成马币</b>（USD、USDT、SGD…），用消费当天的汇率。</li>
-  <li><b>星期几花得最多</b>：统计页的消费习惯。</li>
-  <li><b>钱进来也记</b>：别人转钱给你、退款的截图会记成收入，可以设定一律存进某个账户。</li>
-  <li><b>自动更新</b>：做完这一次，以后每天自己更新。</li>
-</ul>
+<section>
+  <h3 style="margin-top:0">为什么资料不会不见？</h3>
+  <p>Ledger 分成两个部分：<b>App 本身</b>（放在你的 GitHub 和 Vercel），和<b>你的账本</b>（放在你自己的 Supabase 数据库）。更新只是把 App 换成新版本，<b>数据库不会被清空，也不会重新建</b>，只会多加新功能要用的栏位。</p>
 
-<h2>更新步骤</h2>
-<p class="muted">最方便的做法：用手机打开 <a href="https://eesontong666-lab.github.io/ledger/update.html">eesontong666-lab.github.io/ledger/update.html</a>，按下面一样的三步点就好，按钮都帮你准备好了。</p>
+  <h3>这次更新有什么新东西</h3>
+  <div class="grid">
+    <div class="card mint"><div class="ic">🔁</div><h4>转账不再算成收入或支出</h4><p>转给朋友、朋友转来、自己户口之间搬钱都不算收支。截图时手机会问：普通转账，还是要记账？</p></div>
+    <div class="card mint"><div class="ic">👌</div><h4>不小心敲两下也不会重复记</h4><p>时间、金额、对方都一样，或参考编号一样，就只记一次。</p></div>
+    <div class="card"><div class="ic">🩺</div><h4>财务体检</h4><p>用最近 5 个月的平均，不用自己填收入开销。看紧急储备金、还款负担、买车买房负担得起吗。</p></div>
+    <div class="card"><div class="ic">📊</div><h4>每月明细和分析</h4><p>统计页按「支出」或「收入」，有图表、跟上个月比、花最多的地方。</p></div>
+    <div class="card"><div class="ic">📄</div><h4>导入银行 PDF 账单</h4><p>每个月补上漏记的，已经记过的会自动认出来，不会重复。</p></div>
+    <div class="card"><div class="ic">🏦</div><h4>利息有自己的分类</h4><p>银行利息、Hibah 会自动放进「利息」。截图上写哪个户口，就记到同名的账户。</p></div>
+  </div>
+  <div class="note tip">💡 <b>以前记的也会帮你整理一次</b>：更新时会自动把以前的转账标出来、利息放进「利息」，这个月的收入支出数字会变得比较准（转账不算了，数字可能会变小，这是正常的）。</div>
 
-<div class="step"><div class="num">1</div><div>
-  <h3>打开更新页，填你的 GitHub 用户名</h3>
-  <p><a class="btn" href="https://eesontong666-lab.github.io/ledger/update.html">打开更新页</a></p>
-  <p>填安装时注册的 GitHub 用户名。仓库名字没改过的话，保持 <b>my-ledger</b>。</p>
-  <p class="muted">不记得用户名：登录 <a href="https://github.com">github.com</a>，点右上角头像，最上面那一行就是。</p>
-</div></div>
+  <h3>检查一下转账</h3>
+  <div class="two">
+    <div>
+      <p>更新后，首页和统计里的转账会标 <span class="tag">🔁 转账·不算</span>，金额是灰色的。</p>
+      <ul>
+        <li>如果哪一笔其实是请吃饭、买东西：点进去 → <span class="tag">改成：算支出</span>，或者选一个分类、写个备注，就会算进去。</li>
+        <li>反过来，被当成支出的转账：点 <span class="tag">改成：转账，不算</span>。</li>
+      </ul>
+      <p>以后截图到转账，手机会直接弹出选单问你。</p>
+    </div>
+    <div class="phone">
+      <div class="q">RM50.00 · ALI BIN AHMAD<br>这笔是转账，还是要记支出？</div>
+      <div class="opt hi">🔁 转账（不算收支）</div>
+      <div class="opt">🍜 食</div>
+      <div class="opt">👕 衣</div>
+      <div class="opt">🏠 住</div>
+      <div class="opt">🧾 其他</div>
+    </div>
+  </div>
 
-<div class="step"><div class="num">2</div><div>
-  <h3>加上自动更新</h3>
-  <p>在更新页点 <b>「打开 GitHub」</b>，内容已经帮你填好，<b>什么都不用改</b>：</p>
-  <ol>
-    <li>点右上角绿色的 <span class="tag">Commit changes…</span></li>
-    <li>弹出的框里再点一次 <span class="tag">Commit changes</span>。</li>
-  </ol>
-  <p class="muted">如果 GitHub 说文件已经存在，表示你已经有自动更新了，直接做第 3 步。</p>
-</div></div>
+</section>
 
-<div class="step"><div class="num">3</div><div>
-  <h3>马上更新一次</h3>
-  <p>在更新页点 <b>「打开更新页面」</b>：</p>
-  <ol>
-    <li>点右边的 <span class="tag">Run workflow</span>，再点绿色的 <span class="tag">Run workflow</span>。</li>
-    <li>等 3–4 分钟，打开你的 App。在 <b>设置</b> 里看到 <b>🔄 版本与更新</b>，就是更新好了。</li>
-  </ol>
-  <p class="muted">不做这一步也可以，今晚会自己更新。</p>
-</div></div>
+<section class="part">
+  <div class="part-head"><em>1</em><div><h2>先看你是哪一种</h2><p>打开你的 App → ⚙️ 设置，往下看有没有「🔄 版本与更新」。</p></div></div>
+  <div class="which">
+    <div class="a"><h4>✅ 有「🔄 版本与更新」</h4><p>你已经有自动更新，每天凌晨会自己更新。<b>什么都不用做</b>。想马上更新，只做下面的 <b>第 C 步</b>。</p></div>
+    <div class="b"><h4>⚠️ 没有</h4><p>你是比较早装的版本。照下面 <b>A → B → C</b> 做一次，之后就会每天自动更新。</p></div>
+  </div>
 
-<div class="step"><div class="num">4</div><div>
-  <h3>（建议）换上新的快捷指令</h3>
-  <p>想用「弹出选单问账户和分类」，要换一次快捷指令。旧的照样能记账，只是不会弹选单。</p>
-  <ol>
-    <li>用 <b>Safari</b> 打开你的 App → 设置 → <span class="tag">📲 截图记账</span>。</li>
-    <li>① 重新生成专属链接 → <span class="tag">复制</span>。</li>
-    <li>② 下载快捷指令 → 点开文件 → 粘贴链接 → 添加。</li>
-    <li>iPhone 设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下，改选新的 <span class="tag">Ledger Screenshot</span>。</li>
-  </ol>
-  <p class="muted">在同一页「截图记到哪个账户」选 <b>每次都问我</b>，记账后就会问你用哪个账户付的。</p>
-</div></div>
+  <div class="part-head" style="margin-top:14px"><em>2</em><div><h2>更新</h2><p>最方便：用手机打开 eesontong666-lab.github.io/ledger/update.html，每一步都有按钮可以点。</p></div></div>
 
-<h2>常见问题</h2>
-<table>
-  <tr><th style="width:34%">情况</th><th>怎么做</th></tr>
-  <tr><td>第 3 步之后设置里还是没有「版本与更新」</td><td>再等几分钟，把 App 关掉重新打开。还是没有的话，到 GitHub 你的仓库 → Actions，看 Update from original 有没有红色的叉，截图发给朋友。</td></tr>
-  <tr><td>App 打不开或记不了账</td><td>可能是数据库休眠了。登录 <a href="https://supabase.com/dashboard">supabase.com/dashboard</a>，点 <b>Restore</b>。</td></tr>
-  <tr><td>以后还要再做这些吗</td><td>不用。以后每天自动更新，只有想用新的快捷指令功能时才需要重新下载快捷指令。</td></tr>
-</table>
+  <div class="step"><div class="num">A</div><div>
+    <h4>打开更新页，填你的 GitHub 用户名</h4>
+    <a class="btn" href="https://eesontong666-lab.github.io/ledger/update.html">打开更新页</a>
+    <p>填安装时注册的 GitHub 用户名。仓库名字没改过的话，保持 <span class="tag">my-ledger</span>。</p>
+    <p class="dim">不记得用户名：登录 <a href="https://github.com">github.com</a>，点右上角头像，最上面那一行就是。</p>
+  </div></div>
 
-<div class="footer">卡在哪一步，把画面截图发给把这份指南给你的朋友。 · 在线版本：<a href="https://eesontong666-lab.github.io/ledger/update.html">eesontong666-lab.github.io/ledger/update.html</a></div>
+  <div class="step"><div class="num">B</div><div>
+    <h4>加上自动更新</h4>
+    <p>在更新页点 <span class="tag">打开 GitHub</span>，内容已经帮你填好，<b>什么都不用改</b>：</p>
+    <ol>
+      <li>点右上角绿色的 <span class="tag">Commit changes…</span></li>
+      <li>弹出的框里再点一次 <span class="tag">Commit changes</span>。</li>
+    </ol>
+    <p class="dim">GitHub 说文件已经存在，表示你已经有自动更新了，直接做第 C 步。</p>
+  </div></div>
+
+  <div class="step"><div class="num">C</div><div>
+    <h4>马上更新一次</h4>
+    <p>在更新页点 <span class="tag">打开更新页面</span>（或自己去 GitHub → 你的 <b>my-ledger</b> → <b>Actions</b> → <b>Update from original</b>）：</p>
+    <ol>
+      <li>点右边的 <span class="tag">Run workflow</span>，再点绿色的 <span class="tag">Run workflow</span>。</li>
+      <li>等 3–4 分钟，出现绿色的 ✓ 就好了。</li>
+      <li>把 App 完全关掉再打开。⚙️ 设置最上面看到 <b>🩺 财务体检</b>，就是更新好了。</li>
+    </ol>
+    <p class="dim">不做这一步也可以，今晚凌晨会自己更新。</p>
+  </div></div>
+
+  <div class="note warn">⚠️ 整个过程<b>不要</b>删掉 Vercel 或 Supabase 的项目，也<b>不要</b>重新按安装链接装一次。重新装会变成一个空的新账本。</div>
+</section>
+
+<section class="part">
+  <div class="part-head"><em>3</em><div><h2>更新后做两件事</h2><p>花 3 分钟，新功能就会更准。</p></div></div>
+
+  <div class="step"><div class="num">1</div><div>
+    <h4>账户名字改成跟银行 App 一样</h4>
+    <p>👛 账户 → 点账户 → 改名字。例如 Ryt 的 <i>Main Account</i>。截图上写着哪个户口，就会自动记到同名的账户，不用再问你。</p>
+  </div></div>
+
+  <div class="step"><div class="num">2</div><div>
+    <h4>做第一次财务体检</h4>
+    <p>⚙️ 设置 → <b>🩺 财务体检</b>。收入开销会自动用你最近几个月的记录算，只要在那一格填：</p>
+    <ul>
+      <li><b>紧急储备金</b>现在有多少（专门留着应急、不乱动的钱）</li>
+      <li><b>每月要还多少</b>贷款或分期（车贷、房贷、PTPTN、信用卡分期…）</li>
+    </ul>
+  </div></div>
+
+  <h3>遇到问题</h3>
+  <table>
+    <tr><th style="width:36%">情况</th><th>怎么做</th></tr>
+    <tr><td>更新后设置里还是没有 🩺 财务体检</td><td>再等几分钟，把 App 完全关掉重新打开。还是没有：到 GitHub 你的仓库 → Actions，看 Update from original 有没有红色的叉，截图发给朋友。</td></tr>
+    <tr><td>App 打不开或记不了账</td><td>数据库可能休眠了。登录 <a href="https://supabase.com/dashboard">supabase.com/dashboard</a>，点 <b>Restore</b>，几分钟后恢复，资料不会丢。</td></tr>
+    <tr><td>这个月的收入变少了</td><td>正常。以前朋友转来的钱被算成收入，现在不算了。真正的工资、奖金还在。</td></tr>
+    <tr><td>以后还要再做这些吗</td><td>不用。之后每天自动更新，资料一直保留。</td></tr>
+  </table>
+
+  <div class="footer">卡在哪一步，把画面截图发给把这份指南给你的朋友（先遮住余额和户口号码）。<br>在线版本：<a href="https://eesontong666-lab.github.io/ledger/update.html">eesontong666-lab.github.io/ledger/update.html</a></div>
+</section>
 </body></html>
