@@ -13,6 +13,8 @@ export function EditAccount({
   balanceLabel,
   type,
   typeOptions,
+  bank,
+  banks,
 }: {
   action: (formData: FormData) => Promise<{ redirectTo?: string } | void>;
   name: string;
@@ -21,6 +23,9 @@ export function EditAccount({
   /** 现在的类型（bank / investment / liability / g:id）和可以换成的类型 */
   type: string;
   typeOptions: { value: string; label: string }[];
+  /** 这个户口属于哪一间银行（只有银行户口 / 投资有），和已经有的银行给用户挑 */
+  bank?: string | null;
+  banks?: string[];
 }) {
   const router = useRouter();
   const [chosen, setChosen] = useState(type);
@@ -39,7 +44,7 @@ export function EditAccount({
         {saved && !open ? "✅ 已保存 · 再修改" : "✏️ 修改名称 / 金额 / 类型"}
       </summary>
       <form
-        key={`${name}-${balance}-${type}`}
+        key={`${name}-${balance}-${type}-${bank ?? ""}`}
         action={async (formData) => {
           setError("");
           try {
@@ -62,6 +67,23 @@ export function EditAccount({
           名称
           <input name="name" required defaultValue={name} className={`${fieldClass} mt-1`} />
         </label>
+        {banks && (
+          <label className="text-xs text-white/45">
+            银行（选填）：同一间银行的户口会放在一起，截图后先选银行再选户口
+            <input
+              name="bank"
+              list="bank-list"
+              defaultValue={bank ?? ""}
+              placeholder="例如 Maybank、CIMB、UOB"
+              className={`${fieldClass} mt-1`}
+            />
+            <datalist id="bank-list">
+              {banks.map((b) => (
+                <option key={b} value={b} />
+              ))}
+            </datalist>
+          </label>
+        )}
         <label className="text-xs text-white/45">
           类型
           <select name="type" value={chosen} onChange={(e) => setChosen(e.target.value)} className={`${fieldClass} mt-1`}>

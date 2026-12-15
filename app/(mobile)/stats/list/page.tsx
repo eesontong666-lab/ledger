@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { categoryEmoji, monthRange, rm, shiftMonth } from "@/lib/mobile";
+import { categoryEmoji, monthRange, rm, shiftMonth, accountName } from "@/lib/mobile";
 import { BackHeader, Panel, SectionLabel } from "@/components/mobile/ui";
 import { HomeFeed, type FeedItem } from "@/components/mobile/HomeFeed";
 import { formatForeign } from "@/lib/fx";
@@ -50,7 +50,7 @@ export default async function MonthListPage({ searchParams }: { searchParams: Pr
       .order("created_at", { ascending: false }),
     supabase.from("transactions").select("amount, category_id").eq("type", type).eq("is_transfer", false).gte("occurred_on", prev.start).lt("occurred_on", prev.end),
     supabase.from("categories").select("id, label_zh, icon"),
-    supabase.from("assets").select("id, name"),
+    supabase.from("assets").select("id, name, bank"),
     supabase
       .from("transactions")
       .select("id, type, amount, occurred_on, note, merchant, category_id, asset_id, source, created_at, original_amount, original_currency")
@@ -63,7 +63,7 @@ export default async function MonthListPage({ searchParams }: { searchParams: Pr
   ]);
 
   const catById = new Map((categories ?? []).map((c) => [c.id, c]));
-  const assetName = new Map((assets ?? []).map((a) => [a.id, a.name]));
+  const assetName = new Map((assets ?? []).map((a) => [a.id, accountName(a)]));
   const list = txs ?? [];
   const total = list.reduce((s, t) => s + Number(t.amount), 0);
   const prevTotal = (prevTxs ?? []).reduce((s, t) => s + Number(t.amount), 0);

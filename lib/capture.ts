@@ -19,11 +19,14 @@ export async function handleCapture(request: Request, token: string | undefined)
   if (!token) return reply(401, "缺少密钥，请在 App 的「自动化」页面生成后填进快捷指令。");
 
   let text = "";
+  // 新版快捷指令（v2）会多送 v: "2"，它看得懂「先选银行、再选户口」两层选单
+  let v2 = false;
   const contentType = request.headers.get("content-type") ?? "";
   try {
     if (contentType.includes("application/json")) {
       const body = await request.json();
       text = String(body.text ?? "");
+      v2 = String(body.v ?? "") === "2";
     } else if (contentType.includes("form")) {
       const form = await request.formData();
       text = String(form.get("text") ?? "");
@@ -40,7 +43,7 @@ export async function handleCapture(request: Request, token: string | undefined)
 
   // 先看是不是“一张截图里有好几笔”的列表（银行的活动记录）
   const list = parseReceiptList(text, malaysiaNow());
-  if (list) return captureList(supabase, token, text, list);
+  if (list) return captureList(supabase, token, text, list, v2);
 
   const parsed = parseReceipt(text, malaysiaNow());
   if (!parsed.amount) {
@@ -101,8 +104,20 @@ export async function handleCapture(request: Request, token: string | undefined)
   const category = result.category ?? parsed.categoryLabel;
   const summary = `${income ? "+" : ""}${rm(amountMYR)}${from}${who}`;
   const logged = income ? "✅ 已记收入" : "✅ 已记账";
-  // 有好几个账户、又认不出是哪一个：让快捷指令弹出账户选单
-  const accountAsk = result.needs_account && result.id ? accountQuestion(result.id, result.accounts, summary, parsed.type) : {};
+  // 有好几个账户、又认不出是哪一个：让快捷指令弹出账户选单（先选银行，再选银行里面的户口）
+  const accts = result.needs_account || result.account ? await accountsOf(supabase, token) : [];
+  let accountAsk: Record<string, unknown> = {};
+  if (result.needs_account && result.id) {
+    const plan = planAccountQuestion(accts, text, v2);
+    if (plan.auto) {
+      const set = await setAccount(supabase, token, result.id, plan.auto);
+      if (set) result.account = set;
+    } else {
+      accountAsk = accountQuestion(result.id, plan, summary, parsed.type);
+    }
+  } else if (result.account) {
+    result.account = accountLabel(accts.find((a) => a.name === result.account) ?? { name: result.account, bank: null });
+  }
   const tail = filedUnder;
 
   // 认出是转账：先记成「不算收支」，同时让快捷指令弹出选单问：普通转账，还是要算支出 / 收入哪一类
@@ -172,11 +187,85 @@ type SavedOne = {
   accounts?: string[] | null;
 };
 
+/** 用户的户口：名字，和它属于哪一间银行（没有银行就是单独的户口，例如 现金、TNG） */
+type Acct = { name: string; bank: string | null };
+
+/** 选单上银行前面加的记号，选回来时用它认出「选的是银行，不是户口」 */
+const BANK_MARK = "🏦 ";
+
+async function accountsOf(supabase: Db, token: string): Promise<Acct[]> {
+  const { data } = await supabase.rpc("capture_accounts", { p_token: token });
+  return Array.isArray(data) ? (data as Acct[]) : [];
+}
+
+/** 显示用：Maybank · Savings；没有银行就只有名字 */
+function accountLabel(a: Acct) {
+  return a.bank ? `${a.bank} · ${a.name}` : a.name;
+}
+
+/** 送回数据库用：Maybank › Savings（同名户口在好几间银行时才分得清） */
+function accountKey(a: Acct) {
+  return a.bank ? `${a.bank} › ${a.name}` : a.name;
+}
+
+const same = (a: string | null | undefined, b: string | null | undefined) =>
+  (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+
+function banksOf(accts: Acct[]) {
+  return [...new Set(accts.filter((a) => a.bank).map((a) => a.bank as string))];
+}
+
+/** 截图上写着哪一间银行（只认得出一间才算） */
+function bankOnScreen(accts: Acct[], text: string) {
+  const lower = ` ${text.toLowerCase().replace(/\s+/g, " ")} `;
+  const hits = banksOf(accts).filter((b) => b.trim().length >= 2 && lower.includes(b.trim().toLowerCase()));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+type AccountPlan = { auto?: string; choices: string[]; bank: string };
+
+/**
+ * 决定账户选单要怎么问：
+ *  - 新版快捷指令：先列银行（🏦 Maybank、🏦 CIMB…）和单独的户口；截图上看得出是哪间银行，就直接列那间银行的户口；
+ *    那间银行只有一个户口，就不用问（auto）。
+ *  - 旧版快捷指令只会弹一次选单：列成「Maybank › Savings」一整排。
+ */
+function planAccountQuestion(accts: Acct[], text: string, v2: boolean): AccountPlan {
+  if (!v2) return { choices: accts.map(accountKey), bank: "" };
+  const bank = bankOnScreen(accts, text);
+  if (bank) {
+    const subs = accts.filter((a) => same(a.bank, bank));
+    if (subs.length === 1) return { auto: accountKey(subs[0]), choices: [], bank };
+    return { choices: subs.map((a) => a.name), bank };
+  }
+  return {
+    choices: [...banksOf(accts).map((b) => BANK_MARK + b), ...accts.filter((a) => !a.bank).map((a) => a.name)],
+    bank: "",
+  };
+}
+
+/** 把一笔（或用逗号隔开的好几笔）记到某个户口，回传显示用的户口名字 */
+async function setAccount(supabase: Db, token: string, ids: string, key: string) {
+  const { data, error } = await supabase.rpc("capture_set_account", { p_token: token, p_ids: ids, p_account_name: key });
+  if (error) return null;
+  return ((data ?? {}) as { account?: string }).account ?? null;
+}
+
 /** 让快捷指令弹出“用哪个账户付的？”所需要的栏位。ids 可以是一个 id，或用逗号隔开的好几个。 */
-function accountQuestion(ids: string, accounts: string[] | null | undefined, what: string, type: TxType = "expense") {
-  if (!accounts?.length) return {};
-  const question = type === "income" ? "钱进了哪个账户？" : "用哪个账户付的？";
-  return { ask_account: 1, ids, account_question: `${what}\n${question}`, account_choices: accounts };
+function accountQuestion(ids: string, plan: AccountPlan, what: string, type: TxType = "expense") {
+  if (!plan.choices.length) return {};
+  const question = plan.bank
+    ? `${plan.bank} 里面哪一个户口？`
+    : type === "income"
+      ? "钱进了哪个账户？"
+      : "用哪个账户付的？";
+  return {
+    ask_account: 1,
+    ids,
+    account_question: `${what}\n${question}`,
+    account_choices: plan.choices,
+    account_bank: plan.bank,
+  };
 }
 
 /** 支出或收入的所有分类（包括用户自己加的），照顺序排好，附上选单要显示的文字。type 不给就两种都要。 */
@@ -198,7 +287,7 @@ function merchantKey(name: string | null): string {
 }
 
 /** 一张截图里的好几笔交易，一次记下。已经记过的（之前敲过两下的）会跳过。 */
-async function captureList(supabase: Db, token: string, text: string, list: ListEntry[]) {
+async function captureList(supabase: Db, token: string, text: string, list: ListEntry[], v2: boolean) {
   const today = todayISO();
   const seen = new Map<string, number>();
   const items = list.map((e) => {
@@ -255,16 +344,25 @@ async function captureList(supabase: Db, token: string, text: string, list: List
     (pending > 0 ? `。${pending} 笔还没分类，打开 App 选一下` : "");
   // 这张截图里的几笔要一起问“用哪个账户付的”
   const needAccount = rows.filter((r) => r.needs_account && r.id);
-  const accountAsk = needAccount.length
-    ? accountQuestion(
-        needAccount.map((r) => r.id).join(","),
-        needAccount[0].accounts,
+  let accountAsk: Record<string, unknown> = {};
+  const lines = [head, ...shown];
+  if (needAccount.length) {
+    const ids = needAccount.map((r) => r.id).join(",");
+    const plan = planAccountQuestion(await accountsOf(supabase, token), text, v2);
+    if (plan.auto) {
+      const set = await setAccount(supabase, token, ids, plan.auto);
+      if (set) lines.push(`→ ${set}`);
+    } else {
+      accountAsk = accountQuestion(
+        ids,
+        plan,
         `${needAccount.length} 笔`,
         // 一张截图里同时有进有出时，问法用“用哪个账户”就好；全是进账才问“钱进了哪个账户”
         needAccount.every((r) => r.item.type === "income") ? "income" : "expense",
-      )
-    : {};
-  return reply(200, [head, ...shown].join("\n"), { added, skipped, pending, ...accountAsk });
+      );
+    }
+  }
+  return reply(200, lines.join("\n"), { added, skipped, pending, ...accountAsk });
 }
 
 /** 快捷指令弹出选单后，把用户选的那一项送回来（body: { id, category: 选单上的文字, remember }） */
@@ -315,7 +413,7 @@ export async function handleSetCategory(request: Request, token: string | undefi
 /** 快捷指令弹出账户选单后，把用户选的账户送回来（body: { ids, account: 账户名字 }） */
 export async function handleSetAccount(request: Request, token: string | undefined) {
   if (!token) return reply(401, "缺少密钥。");
-  let body: { ids?: unknown; id?: unknown; account?: unknown };
+  let body: { ids?: unknown; id?: unknown; account?: unknown; bank?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -323,10 +421,39 @@ export async function handleSetAccount(request: Request, token: string | undefin
   }
 
   const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const ids = String(body.ids ?? body.id ?? "");
+  const picked = String(body.account ?? "").trim();
+  const bank = String(body.bank ?? "").trim();
+  let key = bank ? `${bank} › ${picked}` : picked;
+
+  // 选的是银行（🏦 Maybank）：那间银行只有一个户口就直接用；有好几个，再弹一个选单问是哪一个户口
+  if (!bank) {
+    const accts = await accountsOf(supabase, token);
+    const bankName = picked.startsWith(BANK_MARK.trim())
+      ? picked.slice(BANK_MARK.trim().length).trim()
+      : !accts.some((a) => same(a.name, picked) || same(accountKey(a), picked)) && accts.some((a) => same(a.bank, picked))
+        ? picked
+        : null;
+    if (bankName) {
+      const subs = accts.filter((a) => same(a.bank, bankName));
+      if (subs.length > 1) {
+        const realBank = subs[0].bank as string;
+        return reply(200, `🏦 ${realBank}：选哪一个户口`, {
+          ask_sub: 1,
+          ids,
+          sub_bank: realBank,
+          sub_question: `${realBank} 里面哪一个户口？`,
+          sub_choices: subs.map((a) => a.name),
+        });
+      }
+      if (subs.length === 1) key = accountKey(subs[0]);
+    }
+  }
+
   const { data, error } = await supabase.rpc("capture_set_account", {
     p_token: token,
-    p_ids: String(body.ids ?? body.id ?? ""),
-    p_account_name: String(body.account ?? ""),
+    p_ids: ids,
+    p_account_name: key,
   });
   if (error) {
     if (error.message.includes("invalid token")) return reply(401, "密钥无效或已重新生成。");

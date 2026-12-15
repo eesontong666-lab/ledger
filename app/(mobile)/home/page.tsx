@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { categoryEmoji, dayHeading, monthRange, rm, todayISO, withinLastHours } from "@/lib/mobile";
+import { categoryEmoji, dayHeading, monthRange, rm, todayISO, withinLastHours, accountName } from "@/lib/mobile";
 import { setTransactionAccount, updateTransactionCategory } from "@/lib/actions/mobile";
 import { HomeFeed, type FeedItem } from "@/components/mobile/HomeFeed";
 import { Panel } from "@/components/mobile/ui";
@@ -19,13 +19,13 @@ export default async function HomePage() {
         .order("created_at", { ascending: false })
         .limit(200),
       supabase.from("categories").select("id, label_zh, type, icon, sort_order").order("sort_order").order("label_zh"),
-      supabase.from("assets").select("id, name"),
+      supabase.from("assets").select("id, name, bank"),
       supabase.from("transactions").select("type, amount").eq("is_transfer", false).gte("occurred_on", start).lt("occurred_on", end),
     ]);
 
   const catName = new Map((categories ?? []).map((c) => [c.id, c.label_zh]));
   const catIcon = new Map((categories ?? []).map((c) => [c.id, c.icon]));
-  const assetName = new Map((assets ?? []).map((a) => [a.id, a.name]));
+  const assetName = new Map((assets ?? []).map((a) => [a.id, accountName(a)]));
 
   const items: FeedItem[] = (txs ?? []).map((t) => {
     const category = catName.get(t.category_id) ?? "其他";
@@ -94,7 +94,7 @@ export default async function HomePage() {
                           value={a.id}
                           className="max-w-full truncate rounded-xl border border-white/10 bg-[#1c1f28] px-3 py-2 text-[13px] text-white/85 active:scale-95 active:border-[#d9748a]"
                         >
-                          🏦 {a.name}
+                          🏦 {accountName(a)}
                         </button>
                       ))}
                     </div>

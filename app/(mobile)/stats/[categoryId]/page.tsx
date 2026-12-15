@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { categoryEmoji, monthRange, rm } from "@/lib/mobile";
+import { categoryEmoji, monthRange, rm, accountName } from "@/lib/mobile";
 import { BackHeader, Panel, SectionLabel } from "@/components/mobile/ui";
 import { HomeFeed, type FeedItem } from "@/components/mobile/HomeFeed";
 import { formatForeign } from "@/lib/fx";
@@ -30,12 +30,12 @@ export default async function CategoryDetailPage({
       .lt("occurred_on", end)
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false }),
-    supabase.from("assets").select("id, name"),
+    supabase.from("assets").select("id, name, bank"),
     supabase.from("transactions").select("amount").eq("type", "expense").eq("is_transfer", false).gte("occurred_on", start).lt("occurred_on", end),
   ]);
   if (!category) notFound();
 
-  const assetName = new Map((assets ?? []).map((a) => [a.id, a.name]));
+  const assetName = new Map((assets ?? []).map((a) => [a.id, accountName(a)]));
   const items: FeedItem[] = (txs ?? []).map((t) => ({
     id: t.id,
     type: t.type,

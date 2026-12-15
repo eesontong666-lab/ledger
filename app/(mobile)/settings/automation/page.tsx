@@ -7,7 +7,7 @@ import { LangProvider, LangToggle, T } from "@/components/mobile/lang";
 import { TokenPanel } from "@/components/mobile/TokenPanel";
 import { ShortcutGuide } from "@/components/mobile/ShortcutGuide";
 import { ParserTester } from "@/components/mobile/ParserTester";
-import { ASK_ACCOUNT } from "@/lib/mobile";
+import { ASK_ACCOUNT, accountName } from "@/lib/mobile";
 import { DownloadShortcut } from "@/components/mobile/DownloadShortcut";
 
 const list = "list-decimal space-y-2 pl-5 text-[14px] leading-relaxed text-white/70";
@@ -29,7 +29,7 @@ export default async function AutomationPage() {
 
   const [{ data: token }, { data: assets }] = await Promise.all([
     supabase.from("capture_tokens").select("created_at, last_used_at, default_asset_id, ask_account, income_asset_id").maybeSingle(),
-    supabase.from("assets").select("id, name").order("created_at"),
+    supabase.from("assets").select("id, name, bank").order("created_at"),
   ]);
 
   return (
@@ -117,7 +117,7 @@ export default async function AutomationPage() {
           <T
             zh={
               <>
-                💡 记账后手机可能会弹出两个选单：「用哪个账户付的？」（你有好几个账户时），和「这笔算哪一类？」（认不出商家，或超市、网购这种什么都卖的店）。各点一下就好。按取消也没关系，这笔会留在首页等你补上。
+                💡 记账后手机可能会弹出选单：先「用哪个账户付的？」（选银行，银行里有好几个户口会再问是哪一个；截图上看得出来就不问），再「这笔算哪一类？」（认不出商家，或超市、网购这种什么都卖的店）。各点一下就好。按取消也没关系，这笔会留在首页等你补上。
                 <br />
                 如果新版快捷指令在你的手机上出错，可以改用不会弹选单的{" "}
                 <DownloadShortcut fileUrl={basicFileUrl} fileName="Ledger Screenshot Basic.shortcut" className="text-[#f0a3b3] underline">
@@ -128,7 +128,7 @@ export default async function AutomationPage() {
             }
             en={
               <>
-                💡 After logging, up to two menus may pop up: “which account did you pay with?” (when you have several accounts) and “which category?” (unknown merchants, or stores that sell everything). Tap one in each. Cancelling is fine: the entry waits on the home screen for you to finish.
+                💡 After logging, menus may pop up: “which account did you pay with?” (pick the bank, then the account inside it if it has several) and “which category?” (unknown merchants, or stores that sell everything). Tap one in each. Cancelling is fine: the entry waits on the home screen for you to finish.
                 <br />
                 If this shortcut misbehaves on your phone, use the{" "}
                 <DownloadShortcut fileUrl={basicFileUrl} fileName="Ledger Screenshot Basic.shortcut" className="text-[#f0a3b3] underline">
@@ -192,7 +192,7 @@ export default async function AutomationPage() {
                 <option value={ASK_ACCOUNT}>每次都问我 / Ask me every time</option>
                 {(assets ?? []).map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name}
+                    {accountName(a)}
                   </option>
                 ))}
                 <option value="">不记到账户 / No account</option>
@@ -216,7 +216,7 @@ export default async function AutomationPage() {
                 <option value="">跟上面一样 / Same as above</option>
                 {(assets ?? []).map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name}
+                    {accountName(a)}
                   </option>
                 ))}
               </select>

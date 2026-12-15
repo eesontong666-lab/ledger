@@ -171,6 +171,7 @@ export async function createMobileAccount(formData: FormData) {
   const type = String(formData.get("kind"));
   const name = String(formData.get("name") ?? "").trim();
   const balance = Number(String(formData.get("balance") ?? "0").replace(/,/g, "")) || 0;
+  const bank = String(formData.get("bank") ?? "").trim().slice(0, 30) || null;
   if (!name) throw new Error("请填写名称");
 
   const { error } =
@@ -180,6 +181,7 @@ export async function createMobileAccount(formData: FormData) {
           user_id: user.id,
           name,
           balance,
+          bank,
           category: type === "investment" ? "investment" : "savings",
           group_id: type.startsWith("g:") ? type.slice(2) : null,
         });
@@ -317,6 +319,7 @@ export async function updateMobileAccount(
             name,
             balance,
             updated_at: now,
+            ...(formData.has("bank") ? { bank: String(formData.get("bank") ?? "").trim().slice(0, 30) || null } : {}),
             ...(type
               ? {
                   category: type === "investment" ? ("investment" as const) : ("savings" as const),

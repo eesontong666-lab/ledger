@@ -29,6 +29,25 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
     ...(groups ?? []).map((g) => ({ label: g.name, icon: g.icon, list: (assets ?? []).filter((a) => a.group_id === g.id) })),
   ];
   const totalAssets = (assets ?? []).reduce((s, a) => s + Number(a.balance), 0);
+  const banks = [...new Set((assets ?? []).map((a) => a.bank?.trim()).filter((b): b is string => !!b))];
+  // 同一间银行的户口排在一起，银行上面写名字和合计
+  const byBank = (list: NonNullable<typeof assets>) => {
+    const chunks: { bank: string | null; list: typeof list }[] = [];
+    for (const a of list) {
+      const bank = a.bank?.trim() || null;
+      const chunk = bank ? chunks.find((c) => c.bank?.toLowerCase() === bank.toLowerCase()) : undefined;
+      if (chunk) chunk.list.push(a);
+      else chunks.push({ bank, list: [a] });
+    }
+    // 没有银行的连在一起，就不用拆成很多小叠
+    const merged: typeof chunks = [];
+    for (const c of chunks) {
+      const last = merged[merged.length - 1];
+      if (!c.bank && last && !last.bank) last.list.push(...c.list);
+      else merged.push(c);
+    }
+    return merged;
+  };
   const totalDebt = (liabilities ?? []).reduce((s, l) => s + Number(l.balance), 0);
 
   return (
@@ -91,9 +110,17 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                 >
                   {group.label}
                 </SectionLabel>
+                {byBank(group.list).map((chunk) => (
+                <div key={chunk.bank ?? chunk.list[0].id}>
+                {chunk.bank && (
+                  <p className="mb-1.5 mt-3 flex items-center justify-between px-1 text-[13px] text-white/60">
+                    <span>🏦 {chunk.bank}</span>
+                    <span>{rm(chunk.list.reduce((sum, a) => sum + Number(a.balance), 0))}</span>
+                  </p>
+                )}
                 {/* 钱包叠卡：每张卡往上压一点 */}
                 <div className="flex flex-col">
-                  {group.list.map((a, i) => (
+                  {chunk.list.map((a, i) => (
                     <Link
                       key={a.id}
                       href={`/accounts/${a.id}`}
@@ -109,6 +136,8 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                     </Link>
                   ))}
                 </div>
+                </div>
+                ))}
               </div>
             ))}
 
@@ -152,7 +181,21 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
               <Link href="/settings/account-types" className="-mt-1 px-1 text-xs text-[#f0a3b3]">
                 ＋ 想要别的类型？自己加一个
               </Link>
-              <input name="name" required placeholder="名称，例如 Daily Expenses、StashAway" className={fieldClass} />
+              <input
+                name="bank"
+                list="bank-list"
+                placeholder="银行（选填），例如 Maybank、CIMB、UOB"
+                className={fieldClass}
+              />
+              <datalist id="bank-list">
+                {banks.map((b) => (
+                  <option key={b} value={b} />
+                ))}
+              </datalist>
+              <input name="name" required placeholder="户口名称，例如 Savings、Current、StashAway" className={fieldClass} />
+              <p className="-mt-1 px-1 text-xs leading-relaxed text-white/40">
+                同一间银行有好几个户口：银行填一样的，截图后会先问银行、再问哪一个户口。
+              </p>
               <input name="balance" inputMode="decimal" placeholder="当前余额 / 市值 RM" className={fieldClass} />
               <SaveButton className={pinkButton}>保存</SaveButton>
             </form>

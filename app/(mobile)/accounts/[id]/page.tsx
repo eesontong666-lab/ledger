@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { ASSET_EMOJI, categoryEmoji, monthRange, rm } from "@/lib/mobile";
+import { ASSET_EMOJI, accountName, categoryEmoji, monthRange, rm } from "@/lib/mobile";
 import { BackHeader, Panel, SectionLabel } from "@/components/mobile/ui";
 import { HomeFeed, type FeedItem } from "@/components/mobile/HomeFeed";
 import { EditAccount } from "@/components/mobile/EditAccount";
@@ -14,7 +14,7 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
   const supabase = await createClient();
   const { start, end, month } = monthRange();
 
-  const [{ data: account }, { data: txs }, { data: categories }, { data: groups }] = await Promise.all([
+  const [{ data: account }, { data: txs }, { data: categories }, { data: groups }, { data: allAssets }] = await Promise.all([
     supabase.from("assets").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("transactions")
@@ -25,8 +25,10 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
       .limit(300),
     supabase.from("categories").select("id, label_zh, icon"),
     supabase.from("account_groups").select("id, name, icon").order("sort_order").order("created_at"),
+    supabase.from("assets").select("bank"),
   ]);
   if (!account) notFound();
+  const banks = [...new Set((allAssets ?? []).map((a) => a.bank?.trim()).filter((b): b is string => !!b))];
 
   const catName = new Map((categories ?? []).map((c) => [c.id, c.label_zh]));
   const catIcon = new Map((categories ?? []).map((c) => [c.id, c.icon]));
@@ -56,7 +58,7 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <BackHeader title={account.name} href="/accounts" />
+      <BackHeader title={accountName(account)} href="/accounts" />
 
       <Panel className="overflow-hidden">
         <div className="flex items-center gap-3 px-5 pb-4 pt-5">
@@ -87,6 +89,8 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
         balanceLabel={account.category === "investment" ? "当前市值 RM" : "当前余额 RM"}
         type={assetTypeValue(account)}
         typeOptions={typeOptions(groups ?? [])}
+        bank={account.bank}
+        banks={banks}
       />
 
       <SectionLabel>这个账户的进出记录</SectionLabel>

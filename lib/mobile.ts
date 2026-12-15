@@ -195,3 +195,8 @@ export function weekdayHabit(
     return { ...stat, average: stat.days > 0 ? stat.total / stat.days : 0 };
   });
 }
+
+/** 户口显示的名字：有银行就写「Maybank · Savings」 */
+export function accountName(a: { name: string; bank?: string | null }) {
+  return a.bank ? `${a.bank} · ${a.name}` : a.name;
+}

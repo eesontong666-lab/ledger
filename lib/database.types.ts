@@ -25,6 +25,7 @@ export type Database = {
           created_at: string
           group_id: string | null
           id: string
+          bank: string | null
           income_split_percent: number
           name: string
           updated_at: string
@@ -36,6 +37,7 @@ export type Database = {
           created_at?: string
           group_id?: string | null
           id?: string
+          bank?: string | null
           income_split_percent?: number
           name: string
           updated_at?: string
@@ -47,6 +49,7 @@ export type Database = {
           created_at?: string
           group_id?: string | null
           id?: string
+          bank?: string | null
           income_split_percent?: number
           name?: string
           updated_at?: string
@@ -434,6 +437,10 @@ export type Database = {
       update_transaction_details: {
         Args: { p_id: string; p_amount: number; p_merchant: string; p_occurred_on: string; p_note: string }
         Returns: undefined
+      }
+      capture_accounts: {
+        Args: { p_token: string }
+        Returns: Json
       }
       capture_set_transfer: {
         Args: { p_id: string; p_token: string; p_transfer: boolean }

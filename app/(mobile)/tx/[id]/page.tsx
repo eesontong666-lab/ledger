@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteMobileTransaction, setTransactionTransfer, updateTransactionCategory, updateTransactionDetails } from "@/lib/actions/mobile";
 import { BackHeader, Panel, fieldClass } from "@/components/mobile/ui";
 import { SaveAndBackForm, SaveButton } from "@/components/mobile/SaveButton";
-import { categoryEmoji, dayHeading, rm } from "@/lib/mobile";
+import { categoryEmoji, dayHeading, rm, accountName } from "@/lib/mobile";
 import { formatForeign } from "@/lib/fx";
 import { identifyMerchant } from "@/lib/brands";
 
@@ -15,7 +15,7 @@ export default async function TransactionDetailPage({ params }: { params: Promis
 
   const [{ data: categories }, { data: assets }] = await Promise.all([
     supabase.from("categories").select("id, label_zh, sort_order, icon").eq("type", tx.type).order("sort_order"),
-    supabase.from("assets").select("id, name").order("created_at"),
+    supabase.from("assets").select("id, name, bank").order("created_at"),
   ]);
 
   const current = (categories ?? []).find((c) => c.id === tx.category_id);
@@ -35,7 +35,7 @@ export default async function TransactionDetailPage({ params }: { params: Promis
   const rows: [string, string][] = [
     ["分类", label],
     ["日期", `${day} ${weekday}`],
-    ["账户", asset?.name ?? "未指定"],
+    ["账户", asset ? accountName(asset) : "未指定"],
     ["来源", tx.source === "screenshot" ? "📸 截图自动记账" : "手动记账"],
   ];
   if (tx.original_amount && tx.original_currency) {
@@ -139,7 +139,7 @@ export default async function TransactionDetailPage({ params }: { params: Promis
               <option value="">不记到账户</option>
               {(assets ?? []).map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name}
+                  {accountName(a)}
                 </option>
               ))}
             </select>
