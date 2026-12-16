@@ -218,21 +218,7 @@ export default async function HomePage() {
         </div>
       </Panel>
 
-      {(assets ?? []).length > 0 && (
-        <div className="mb-5 grid grid-cols-2 gap-2">
-          {(assets ?? []).map((a) => (
-            <Link
-              key={a.id}
-              href={`/accounts/${a.id}`}
-              className="rounded-2xl border border-white/[0.07] bg-[#1c1f28] px-3 py-2.5 active:bg-[#232733]"
-            >
-              <p className="truncate text-[11px] text-white/40">{a.bank || "账户"}</p>
-              <p className="truncate text-[14px] font-semibold">{a.name}</p>
-              <p className="text-[15px] font-bold">{rm(Number(a.balance))}</p>
-            </Link>
-          ))}
-        </div>
-      )}
+      <h2 className="mb-3 px-1 text-[13px] font-medium text-white/45">最近记录</h2>
 
       <HomeFeed items={items} />
 
