@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "node scripts/setup-db.mjs && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --experimental-strip-types --test lib/accountResolve.test.ts lib/fxRates.test.mjs lib/brokers/sync.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.5",

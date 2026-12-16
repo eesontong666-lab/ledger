@@ -102,3 +102,37 @@ POSTGRES_URL="postgres://..." node scripts/import-ledger.mjs \
 余额按 JSON 里的 `balance_as_of`（默认 2026-11-30）写成当天结束时的数字。如果这个户口已经有更晚的交易，脚本不会改它的余额。
 
 捷径不用改。截图还是 POST `{ "text": "...", "v": "2" }` 到原来的 `/api/capture/<token>`。认不出户口时通知里会让你选一次，选过就记住。自己户口之间的转账如果只认出一边，另一边打开 App 选。
+
+## 券商余额 · Broker balances
+
+BingX、IBKR 和 Tiger 的总额、入金、出金会每天自己写进原来的三个投资户口（BINGX 储备金、IBKR、Tiger Broker）。页面不用改。IBKR WINZ 不动。
+
+公开仓库用 GitHub Actions，不花钱，也不用把仓库改成私有。每天马来西亚时间 06:30 跑一次（美国股市收盘之后），也可以到 Actions → Sync broker balances → Run workflow 马上跑。Vercel 的定时任务要重新部署才生效，而这个项目没有跟 Git 连着，所以不用它。
+
+钥匙只放在 GitHub → Settings → Secrets and variables → Actions。不要写进代码，也不要贴进聊天。
+
+| Secret | 做什么 |
+| --- | --- |
+| `SUPABASE_SERVICE_ROLE_KEY` | 写入数据库。网站上现在没有这把钥匙 |
+| `BINGX_API_KEY` / `BINGX_API_SECRET` | BingX。新钥匙默认只读，保持只读 |
+| `IBKR_FLEX_TOKEN` / `IBKR_FLEX_QUERY_ID` | IBKR Flex。Token 只能读报表 |
+| `TIGER_ID` / `TIGER_PRIVATE_KEY` / `TIGER_ACCOUNT` | Tiger。私钥也能下单，同步只会查询资产和出入金 |
+| `TIGER_LICENSE` | 例如 `TBSG`、`TBNZ`、`TBHK`、`TBUS` |
+
+可选：`LEDGER_USER_ID`（不填就按 `eesontong666@gmail.com` 找）、`IBKR_ACCOUNT`（报表里有多于一个账户时必填，避免碰到 IBKR WINZ）、`BROKER_HISTORY_DAYS`（默认 365）、`BINGX_ACCOUNT_TYPE`、`TIGER_SERVER_URL`。
+
+缺哪一家的钥匙，就跳过那一家，不会把余额清成 0，另外两家照常。还没放 `SUPABASE_SERVICE_ROLE_KEY` 时，一次券商请求都不会发。
+
+余额写成平台报的总额换成马币（稳定币按美元，用账本原来的免费汇率），不是在旧数字上再加减。所以原来手填的整数会被换成当天的马币金额。买卖、分红和手续费不单独记一行，它们已经在这个总额里。入金和出金记成内部转账，id 固定（`bingx:dep:…`、`ibkr:…`、`tiger:fund:…`），重复跑不会多出一行，也不会改掉已经记好的流水。
+
+BingX 默认把所有钱包的 USDT 估值加在一起。如果「BINGX 储备金」只该是其中一个钱包，设置 `BINGX_ACCOUNT_TYPE`（例如 `sopt`）。
+
+IBKR 的 Flex Query 要包含 Account Information、Equity Summary in Base，以及 Cash Transactions，日期范围用最近一年。只把 IBKR 那个账户放进去，不要放 IBKR WINZ。
+
+本机看示例、不写数据库：
+
+```bash
+node scripts/sync-brokers.mjs --dry-run
+```
+
+有钥匙但只想看、不写入：`node scripts/sync-brokers.mjs --preview`。
