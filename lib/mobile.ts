@@ -7,11 +7,22 @@ export const ASK_ACCOUNT = "__ask__";
 export const SPLIT_CHOICE = "__split__";
 
 export const CATEGORY_EMOJI: Record<string, string> = {
+  收入: "💰",
   工资: "💼",
   奖金: "🎁",
   投资收益: "📈",
   利息: "🏦",
   其他收入: "💰",
+  "奶茶/饮料": "🧋",
+  餐饮: "🍜",
+  交通: "🚗",
+  购物: "🛍️",
+  娱乐: "🎬",
+  账单: "📄",
+  日用: "🧴",
+  转账给人: "🎁",
+  其他: "🧾",
+  内部转账: "🔁",
   衣: "👕",
   食: "🍜",
   住: "🏠",
@@ -24,8 +35,38 @@ export function categoryEmoji(label: string | undefined | null, icon?: string | 
   return icon?.trim() || (label && CATEGORY_EMOJI[label]) || "🧾";
 }
 
-/** 这些分类是识别规则和收入分配会用到的，不能删 */
-export const PROTECTED_CATEGORIES = ["衣", "食", "住", "行", "其他支出", "其他收入", "利息"];
+/** 这些分类是识别规则和统计会用到的，不能删 */
+export const PROTECTED_CATEGORIES = [
+  "奶茶/饮料",
+  "餐饮",
+  "交通",
+  "购物",
+  "娱乐",
+  "账单",
+  "日用",
+  "转账给人",
+  "其他",
+  "内部转账",
+  "收入",
+  "衣",
+  "食",
+  "住",
+  "行",
+  "其他支出",
+  "其他收入",
+  "利息",
+];
+
+/** 旧的衣食住行。新分类已经在的时候，选单里不再重复列出。 */
+const LEGACY_EXPENSE = new Set(["衣", "食", "住", "行", "其他支出"]);
+
+export function pickerCategories<T extends { label_zh: string; type: string }>(rows: T[], type: "expense" | "income"): T[] {
+  const ofType = rows.filter((row) => row.type === type);
+  if (type === "income") return ofType;
+  const hasNew = ofType.some((row) => row.label_zh === "餐饮");
+  if (!hasNew) return ofType;
+  return ofType.filter((row) => !LEGACY_EXPENSE.has(row.label_zh) && row.label_zh !== "内部转账");
+}
 
 export const ASSET_EMOJI: Record<string, string> = {
   cash: "💵",
@@ -135,11 +176,15 @@ export function splitIncome<T extends { percent: number }>(total: number, parts:
 
 /** 问用户“这笔算哪一类”时的选项。快捷指令的选单和 App 首页的待分类都用这一份。 */
 export const CATEGORY_CHOICES: { label: string; text: string }[] = [
-  { label: "食", text: "🍜 食 · 吃喝买菜" },
-  { label: "衣", text: "👕 衣 · 服饰购物" },
-  { label: "住", text: "🏠 住 · 房租水电家用" },
-  { label: "行", text: "🚗 行 · 交通油费" },
-  { label: "其他支出", text: "🧾 其他" },
+  { label: "奶茶/饮料", text: "🧋 奶茶/饮料" },
+  { label: "餐饮", text: "🍜 餐饮" },
+  { label: "交通", text: "🚗 交通" },
+  { label: "购物", text: "🛍️ 购物" },
+  { label: "娱乐", text: "🎬 娱乐" },
+  { label: "账单", text: "📄 账单" },
+  { label: "日用", text: "🧴 日用" },
+  { label: "转账给人", text: "🎁 转账给人" },
+  { label: "其他", text: "🧾 其他" },
 ];
 
 /** 这个时间点是不是在最近 N 小时内 */

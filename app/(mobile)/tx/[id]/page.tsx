@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteMobileTransaction, setTransactionTransfer, updateTransactionCategory, updateTransactionDetails } from "@/lib/actions/mobile";
 import { BackHeader, Panel, fieldClass } from "@/components/mobile/ui";
 import { SaveAndBackForm, SaveButton } from "@/components/mobile/SaveButton";
-import { categoryEmoji, dayHeading, rm, accountName } from "@/lib/mobile";
+import { categoryEmoji, dayHeading, pickerCategories, rm, accountName } from "@/lib/mobile";
 import { formatForeign } from "@/lib/fx";
 import { identifyMerchant } from "@/lib/brands";
 
@@ -14,13 +14,15 @@ export default async function TransactionDetailPage({ params }: { params: Promis
   if (!tx) notFound();
 
   const [{ data: categories }, { data: assets }] = await Promise.all([
-    supabase.from("categories").select("id, label_zh, sort_order, icon").eq("type", tx.type).order("sort_order"),
+    supabase.from("categories").select("id, label_zh, type, sort_order, icon").eq("type", tx.type).order("sort_order"),
     supabase.from("assets").select("id, name, bank").order("created_at"),
   ]);
 
   const current = (categories ?? []).find((c) => c.id === tx.category_id);
   const label = current?.label_zh ?? "其他";
   const asset = (assets ?? []).find((a) => a.id === tx.asset_id);
+  const toAsset = (assets ?? []).find((a) => a.id === tx.to_asset_id);
+  const categoryChoices = pickerCategories(categories ?? [], tx.type);
   const changeCategory = updateTransactionCategory.bind(null, id);
   const saveDetails = updateTransactionDetails.bind(null, id);
   const toggleTransfer = setTransactionTransfer.bind(null, id, !tx.is_transfer);
@@ -35,7 +37,7 @@ export default async function TransactionDetailPage({ params }: { params: Promis
   const rows: [string, string][] = [
     ["分类", label],
     ["日期", `${day} ${weekday}`],
-    ["账户", asset ? accountName(asset) : "未指定"],
+    ["账户", tx.is_transfer ? `${asset ? accountName(asset) : "未知"} → ${toAsset ? accountName(toAsset) : "未知"}` : asset ? accountName(asset) : "未知"],
     ["来源", tx.source === "screenshot" ? "📸 截图自动记账" : "手动记账"],
   ];
   if (tx.original_amount && tx.original_currency) {
@@ -61,8 +63,8 @@ export default async function TransactionDetailPage({ params }: { params: Promis
         </p>
       </div>
 
-      <form action={changeCategory} className="mb-4 grid grid-cols-5 gap-2">
-        {(categories ?? []).map((c) => {
+      <form action={changeCategory} className="mb-4 grid grid-cols-3 gap-2">
+        {categoryChoices.map((c) => {
           const active = c.id === tx.category_id;
           return (
             <button
@@ -104,8 +106,8 @@ export default async function TransactionDetailPage({ params }: { params: Promis
         </p>
         <p className="mt-1 text-xs leading-relaxed text-white/45">
           {tx.is_transfer
-            ? "转给朋友、朋友转来、自己户口之间搬钱，都不算进收支统计（账户余额照样会变）。如果这笔其实是真的花费或收入，按下面改。"
-            : "转给朋友、朋友转来、自己户口之间搬钱的，可以标成转账，统计就不会算进去（余额不变）。"}
+            ? "自己户口之间的搬钱不算支出，余额还是会一边少、一边多。如果其实是花出去的，按下面改成算支出。"
+            : "转给别人算支出。只有自己的户口之间才标成内部转账，统计里不扣。"}
         </p>
         <SaveButton className="mt-3 w-full rounded-full border border-white/10 bg-[#232733] py-3 text-sm font-semibold text-white/80 active:bg-[#2a2e3a]">
           {tx.is_transfer ? (tx.type === "income" ? "改成：算收入" : "改成：算支出") : "改成：转账，不算"}
@@ -134,9 +136,9 @@ export default async function TransactionDetailPage({ params }: { params: Promis
             <input type="date" name="occurred_on" required defaultValue={tx.occurred_on} className={`${fieldClass} mt-1`} />
           </label>
           <label className="text-xs text-white/45">
-            账户
+            {tx.is_transfer ? "从" : "账户"}
             <select name="asset_id" defaultValue={tx.asset_id ?? ""} className={`${fieldClass} mt-1`}>
-              <option value="">不记到账户</option>
+              <option value="">{tx.is_transfer ? "未知" : "不记到账户"}</option>
               {(assets ?? []).map((a) => (
                 <option key={a.id} value={a.id}>
                   {accountName(a)}
@@ -145,6 +147,19 @@ export default async function TransactionDetailPage({ params }: { params: Promis
             </select>
           </label>
         </div>
+        {tx.is_transfer && (
+          <label className="text-xs text-white/45">
+            到
+            <select name="to_asset_id" defaultValue={tx.to_asset_id ?? ""} className={`${fieldClass} mt-1`}>
+              <option value="">未知</option>
+              {(assets ?? []).map((a) => (
+                <option key={a.id} value={a.id}>
+                  {accountName(a)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="text-xs text-white/45">
           备注
           <input name="note" defaultValue={tx.note ?? ""} placeholder="选填" className={`${fieldClass} mt-1`} />

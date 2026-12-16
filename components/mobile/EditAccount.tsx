@@ -15,6 +15,7 @@ export function EditAccount({
   typeOptions,
   bank,
   banks,
+  aliases,
 }: {
   action: (formData: FormData) => Promise<{ redirectTo?: string } | void>;
   name: string;
@@ -26,6 +27,8 @@ export function EditAccount({
   /** 这个户口属于哪一间银行（只有银行户口 / 投资有），和已经有的银行给用户挑 */
   bank?: string | null;
   banks?: string[];
+  /** 截图里用来认出这个户口的名字，逗号分开 */
+  aliases?: string;
 }) {
   const router = useRouter();
   const [chosen, setChosen] = useState(type);
@@ -100,6 +103,12 @@ export function EditAccount({
               ? "换成资产后，这笔负债的还款记录会删掉，名称和金额会保留。"
               : "换成信用卡 / 负债后，这个账户的进出记录会留在首页，但不再属于它；名称和金额会保留，金额当成欠款。"}
           </p>
+        )}
+        {aliases !== undefined && (
+          <label className="text-xs text-white/45">
+            别名（截图里的名字、尾号，逗号分开）
+            <input name="aliases" defaultValue={aliases} placeholder="例如 2996、Card ••3749、GXBank" className={`${fieldClass} mt-1`} />
+          </label>
         )}
         <label className="text-xs text-white/45">
           {balanceLabel}

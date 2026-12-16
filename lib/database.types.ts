@@ -20,9 +20,11 @@ export type Database = {
       }
       assets: {
         Row: {
+          aliases: string[]
           balance: number
           category: Database["public"]["Enums"]["asset_category"]
           created_at: string
+          external_key: string | null
           group_id: string | null
           id: string
           bank: string | null
@@ -32,9 +34,11 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          aliases?: string[]
           balance?: number
           category: Database["public"]["Enums"]["asset_category"]
           created_at?: string
+          external_key?: string | null
           group_id?: string | null
           id?: string
           bank?: string | null
@@ -44,9 +48,11 @@ export type Database = {
           user_id: string
         }
         Update: {
+          aliases?: string[]
           balance?: number
           category?: Database["public"]["Enums"]["asset_category"]
           created_at?: string
+          external_key?: string | null
           group_id?: string | null
           id?: string
           bank?: string | null
@@ -144,6 +150,12 @@ export type Database = {
           sort_order?: number
           type?: Database["public"]["Enums"]["category_type"]
         }
+        Relationships: []
+      }
+      month_allowances: {
+        Row: { amount: number; month: string; user_id: string }
+        Insert: { amount: number; month: string; user_id: string }
+        Update: { amount?: number; month?: string; user_id?: string }
         Relationships: []
       }
       financial_profile: {
@@ -336,59 +348,80 @@ export type Database = {
       }
       transactions: {
         Row: {
+          account_hint: string | null
           amount: number
           asset_id: string | null
           category_id: string
           created_at: string
+          external_id: string | null
           id: string
           is_transfer: boolean
           merchant: string | null
           needs_account: boolean
           needs_review: boolean
+          needs_to_account: boolean
           note: string | null
           occurred_on: string
           original_amount: number | null
           original_currency: string | null
           raw_text: string | null
+          ref_id: string | null
           source: string
+          to_asset_id: string | null
+          to_hint: string | null
+          transfer_locked: boolean
           type: Database["public"]["Enums"]["category_type"]
           user_id: string
         }
         Insert: {
+          account_hint?: string | null
           amount: number
           category_id: string
           created_at?: string
+          external_id?: string | null
           id?: string
           asset_id?: string | null
           is_transfer?: boolean
           merchant?: string | null
           needs_account?: boolean
           needs_review?: boolean
+          needs_to_account?: boolean
           note?: string | null
           original_amount?: number | null
           original_currency?: string | null
           raw_text?: string | null
+          ref_id?: string | null
           source?: string
           occurred_on?: string
+          to_asset_id?: string | null
+          to_hint?: string | null
+          transfer_locked?: boolean
           type: Database["public"]["Enums"]["category_type"]
           user_id: string
         }
         Update: {
+          account_hint?: string | null
           amount?: number
           category_id?: string
           created_at?: string
+          external_id?: string | null
           id?: string
           asset_id?: string | null
           is_transfer?: boolean
           merchant?: string | null
           needs_account?: boolean
           needs_review?: boolean
+          needs_to_account?: boolean
           note?: string | null
           original_amount?: number | null
           original_currency?: string | null
           raw_text?: string | null
+          ref_id?: string | null
           source?: string
           occurred_on?: string
+          to_asset_id?: string | null
+          to_hint?: string | null
+          transfer_locked?: boolean
           type?: Database["public"]["Enums"]["category_type"]
           user_id?: string
         }
@@ -410,15 +443,27 @@ export type Database = {
       app_passcode_state: { Args: never; Returns: string }
       change_app_passcode: { Args: { p_new: string }; Returns: undefined }
       remember_merchant_category: { Args: { p_merchant: string; p_category_id: string }; Returns: number }
+      assign_transaction_leg: {
+        Args: { p_id: string; p_asset_id: string | null; p_side: string }
+        Returns: number
+      }
       capture_transaction: {
         Args: {
           p_amount: number
           p_category_label: string
+          p_external_id?: string
+          p_from_asset?: string
+          p_hint?: string
+          p_internal?: boolean
           p_merchant: string
           p_occurred_on: string
           p_original_amount?: number
           p_original_currency?: string
           p_raw_text: string
+          p_ref_id?: string
+          p_resolved?: boolean
+          p_to_asset?: string
+          p_to_hint?: string
           p_token: string
           p_uncertain?: boolean
           p_type?: string

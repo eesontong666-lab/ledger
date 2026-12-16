@@ -1,7 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { parseReceipt, parseReceiptList, type ListEntry, type TxType } from "@/lib/receiptParser";
-import { CATEGORY_CHOICES, categoryChoiceText, dayHeading, malaysiaNow, rm, todayISO } from "@/lib/mobile";
+import { resolveLegs, type KnownAccount } from "@/lib/accountResolve";
+import { CATEGORY_CHOICES, categoryChoiceText, dayHeading, malaysiaNow, pickerCategories, rm, todayISO } from "@/lib/mobile";
 import { formatForeign, rateToMYR } from "@/lib/fx";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
@@ -72,17 +73,39 @@ export async function handleCapture(request: Request, token: string | undefined)
     amountMYR = Math.max(0.01, Math.round(parsed.amount * rate * 100) / 100);
   }
 
+  const book = await loadCaptureBook(supabase, token);
+  const legs = resolveLegs(text, book.accounts, {
+    selfNames: book.selfName ? [book.selfName] : [],
+    direction: parsed.type,
+  });
+  let categoryLabel = parsed.categoryLabel;
+  let uncertain = parsed.ask !== null;
+  if (legs.internal) {
+    categoryLabel = "内部转账";
+    uncertain = false;
+  } else if (legs.personTransfer) {
+    categoryLabel = "转账给人";
+    uncertain = false;
+  }
+
   const { data: saved, error } = await supabase.rpc("capture_transaction", {
     p_token: token,
     p_amount: amountMYR,
     p_merchant: parsed.merchant ?? "",
-    p_category_label: parsed.categoryLabel,
+    p_category_label: categoryLabel,
     p_occurred_on: occurredOn,
     p_raw_text: text,
     p_original_amount: original?.amount,
     p_original_currency: original?.currency,
-    p_uncertain: parsed.ask !== null,
+    p_uncertain: uncertain,
     p_type: parsed.type,
+    p_ref_id: legs.refId ?? undefined,
+    p_from_asset: legs.fromId || undefined,
+    p_to_asset: legs.toId || undefined,
+    p_internal: legs.internal,
+    p_hint: legs.hint ?? undefined,
+    p_to_hint: legs.toHint ?? undefined,
+    p_resolved: true,
   });
 
   if (error) {
@@ -95,7 +118,7 @@ export async function handleCapture(request: Request, token: string | undefined)
   const income = parsed.type === "income";
   // 同一张截图（同一个参考编号）之前记过了
   if ((saved as { duplicate?: boolean } | null)?.duplicate) {
-    return reply(200, `👌 这笔之前已经记过了，没有重复记。`, { duplicate: true });
+    return reply(200, "👌 已经记过了，没有重复记。", { duplicate: true });
   }
   const who = parsed.merchant ? ` · ${income ? "来自 " : ""}${parsed.merchant}` : "";
   const from = original ? `（${formatForeign(original.amount, original.currency)}）` : "";
@@ -120,7 +143,22 @@ export async function handleCapture(request: Request, token: string | undefined)
   }
   const tail = filedUnder;
 
-  // 认出是转账：先记成「不算收支」，同时让快捷指令弹出选单问：普通转账，还是要算支出 / 收入哪一类
+  // 自己户口之间：直接记成内部转账，不算支出。缺的那一边记成未知，快捷指令仍可问转出的户口。
+  if (result.confident && result.is_transfer && result.id) {
+    const route = `${result.account ?? "未知"} → ${result.to_account ?? "未知"}`;
+    const missingTo = result.needs_to_account ? "。去向还不确定，打开 App 选一下" : "";
+    return reply(200, `🔁 内部转账 ${summary} · ${route}（不算支出）${missingTo}${tail}`, {
+      parsed,
+      amountMYR,
+      category,
+      id: result.id,
+      from: result.account ?? null,
+      to: result.to_account ?? null,
+      ...accountAsk,
+    });
+  }
+
+  // 没那么确定的转账：先记成「不算收支」，同时让快捷指令问是转账还是支出
   if (result.is_transfer && result.id) {
     return reply(200, `🔁 已记转账 ${summary}（不算${income ? "收入" : "支出"}）${tail}`, {
       parsed,
@@ -181,8 +219,12 @@ type SavedOne = {
   needs_account?: boolean;
   /** 认出是转账（转给朋友 / 朋友转来 / 自己户口之间），默认不算收支 */
   is_transfer?: boolean;
-  /** 已经自动记到的账户名字（没有就是 null） */
+  /** 已经自动记到的账户名字（没有就是 null）。内部转账时这是转出的那边。 */
   account?: string | null;
+  to_account?: string | null;
+  needs_to_account?: boolean;
+  /** 已经确定是自己户口之间的转账，不用再问分类 */
+  confident?: boolean;
   /** 需要问的时候，用户所有账户的名字 */
   accounts?: string[] | null;
 };
@@ -193,9 +235,33 @@ type Acct = { name: string; bank: string | null };
 /** 选单上银行前面加的记号，选回来时用它认出「选的是银行，不是户口」 */
 const BANK_MARK = "🏦 ";
 
-async function accountsOf(supabase: Db, token: string): Promise<Acct[]> {
+async function loadCaptureBook(supabase: Db, token: string): Promise<{ accounts: KnownAccount[]; selfName: string | null }> {
   const { data } = await supabase.rpc("capture_accounts", { p_token: token });
-  return Array.isArray(data) ? (data as Acct[]) : [];
+  if (data && typeof data === "object" && !Array.isArray(data)) {
+    const body = data as { accounts?: KnownAccount[]; self_name?: string | null };
+    const accounts = Array.isArray(body.accounts) ? body.accounts : [];
+    return {
+      accounts: accounts.map((account) => ({
+        id: String(account.id ?? ""),
+        name: account.name,
+        bank: account.bank ?? null,
+        aliases: Array.isArray(account.aliases) ? account.aliases : [],
+      })),
+      selfName: body.self_name ?? null,
+    };
+  }
+  if (Array.isArray(data)) {
+    return {
+      accounts: (data as Acct[]).map((account) => ({ id: "", name: account.name, bank: account.bank, aliases: [] })),
+      selfName: null,
+    };
+  }
+  return { accounts: [], selfName: null };
+}
+
+async function accountsOf(supabase: Db, token: string): Promise<Acct[]> {
+  const book = await loadCaptureBook(supabase, token);
+  return book.accounts.map((account) => ({ name: account.name, bank: account.bank }));
 }
 
 /** 显示用：Maybank · Savings；没有银行就只有名字 */
@@ -276,9 +342,11 @@ async function categoryChoices(supabase: Db, type?: TxType): Promise<{ label: st
   const rows = data?.length
     ? data
     : type === "income"
-      ? [{ label_zh: "其他收入", icon: null }]
-      : CATEGORY_CHOICES.map((c) => ({ label_zh: c.label, icon: null }));
-  return rows.map((c) => ({ label: c.label_zh, text: categoryChoiceText(c.label_zh, c.icon) }));
+      ? [{ label_zh: "收入", icon: null, type: "income" as const }]
+      : CATEGORY_CHOICES.map((c) => ({ label_zh: c.label, icon: null, type: "expense" as const }));
+  const typed = rows.map((row) => ({ ...row, type: row.type ?? type ?? "expense" }));
+  const visible = type ? pickerCategories(typed, type) : typed;
+  return visible.map((c) => ({ label: c.label_zh, text: categoryChoiceText(c.label_zh, c.icon) }));
 }
 
 // 跟数据库里的 merchant_key() 一样的算法：只留字母数字、全大写

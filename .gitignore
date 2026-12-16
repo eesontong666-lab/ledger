@@ -43,5 +43,9 @@ next-env.d.ts
 # local tooling
 .claude/
 
+# private statements and account exports — never commit
+/data/
+*.ledger.csv
+
 # local command-line tools (gh)
 /.tools/

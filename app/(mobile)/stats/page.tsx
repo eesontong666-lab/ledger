@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { categoryEmoji, monthRange, rm, shiftMonth, todayISO, weekdayHabit, type WeekdayStat } from "@/lib/mobile";
+import { monthRecap } from "@/lib/monthRecap";
 import { Panel, SectionLabel } from "@/components/mobile/ui";
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
@@ -8,12 +9,16 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const { start, end, year, month } = monthRange(m);
   const supabase = await createClient();
 
-  const [{ data: txs }, { data: categories }] = await Promise.all([
+  const prev = monthRange(shiftMonth(year, month, -1));
+  const [{ data: txs }, { data: categories }, { data: allowance }, { data: prevTx }] = await Promise.all([
     supabase.from("transactions").select("type, amount, occurred_on, category_id").eq("is_transfer", false).gte("occurred_on", start).lt("occurred_on", end),
     supabase.from("categories").select("id, label_zh, type, sort_order, icon").order("sort_order").order("label_zh"),
+    supabase.from("month_allowances").select("amount").eq("month", start).maybeSingle(),
+    supabase.from("transactions").select("type, amount").eq("is_transfer", false).eq("type", "expense").gte("occurred_on", prev.start).lt("occurred_on", prev.end),
   ]);
 
-  const expenses = (txs ?? []).filter((t) => t.type === "expense");
+  const internalIds = new Set((categories ?? []).filter((c) => c.label_zh === "内部转账").map((c) => c.id));
+  const expenses = (txs ?? []).filter((t) => t.type === "expense" && !internalIds.has(t.category_id));
   const totalExpense = expenses.reduce((s, t) => s + Number(t.amount), 0);
   const totalIncome = (txs ?? []).filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
 
@@ -23,10 +28,22 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
     const cur = byCategory.get(t.category_id) ?? { amount: 0, count: 0 };
     byCategory.set(t.category_id, { amount: cur.amount + Number(t.amount), count: cur.count + 1 });
   }
+  const legacy = new Set(["衣", "食", "住", "行", "其他支出"]);
   const ranked = (categories ?? [])
-    .filter((c) => c.type === "expense")
+    .filter((c) => c.type === "expense" && c.label_zh !== "内部转账")
     .map((c) => ({ id: c.id, label: c.label_zh, icon: c.icon, ...(byCategory.get(c.id) ?? { amount: 0, count: 0 }) }))
+    .filter((row) => row.amount > 0 || !legacy.has(row.label))
     .sort((x, y) => y.amount - x.amount);
+  const closed = end <= todayISO();
+  const recap = closed
+    ? monthRecap({
+        monthLabel: `${month}月`,
+        spent: totalExpense,
+        budget: allowance ? Number(allowance.amount) : null,
+        categories: ranked.map((row) => ({ label: row.label, amount: row.amount })),
+        previousSpent: (prevTx ?? []).reduce((sum, row) => sum + Number(row.amount), 0),
+      })
+    : null;
   const ym = `${year}-${String(month).padStart(2, "0")}`;
 
   const daysInMonth = new Date(year, month, 0).getDate();
@@ -65,6 +82,13 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
           ›
         </Link>
       </div>
+
+      {recap && (
+        <Panel className="mb-4 p-4">
+          <p className="text-[13px] font-semibold text-[#f3c57c]">这个月怎么样</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed">{recap}</p>
+        </Panel>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <Link href={`/stats/list?type=expense&m=${ym}`} className="active:opacity-70">

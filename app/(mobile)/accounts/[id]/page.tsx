@@ -11,6 +11,7 @@ import { formatForeign } from "@/lib/fx";
 
 export default async function AccountDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound();
   const supabase = await createClient();
   const { start, end, month } = monthRange();
 
@@ -18,8 +19,8 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
     supabase.from("assets").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("transactions")
-      .select("id, type, amount, occurred_on, note, merchant, category_id, source, created_at, original_amount, original_currency, is_transfer")
-      .eq("asset_id", id)
+      .select("id, type, amount, occurred_on, note, merchant, category_id, asset_id, to_asset_id, source, created_at, original_amount, original_currency, is_transfer")
+      .or(`asset_id.eq.${id},to_asset_id.eq.${id}`)
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(300),
@@ -45,6 +46,7 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
       account: null,
       fromScreenshot: t.source === "screenshot",
       transfer: t.is_transfer,
+      flow: t.to_asset_id === id && t.asset_id !== id ? "in" : "out",
       original:
         t.original_amount && t.original_currency
           ? formatForeign(Number(t.original_amount), t.original_currency)
@@ -91,6 +93,7 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
         typeOptions={typeOptions(groups ?? [])}
         bank={account.bank}
         banks={banks}
+        aliases={(account.aliases ?? []).join("，")}
       />
 
       <SectionLabel>这个账户的进出记录</SectionLabel>

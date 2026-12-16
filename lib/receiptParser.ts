@@ -42,10 +42,13 @@ const MERCHANT_KEYWORDS =
 
 // 1) 银行 App 自己标的分类（截图里 Category 那一行，例如 “Food & Drink ›”）最可靠，优先用。
 const BANK_CATEGORY_RULES: [RegExp, string][] = [
-  [/food\s*&?\s*drink|dining|restaurant|groceries|grocery|food/i, "食"],
-  [/petrol|fuel|transport|travel|parking|toll|ride/i, "行"],
-  [/shopping|fashion|clothing|apparel/i, "衣"],
-  [/bills?|utilities|rent|housing|home|household/i, "住"],
+  [/coffee|tea|beverage|bubble|奶茶/i, "奶茶/饮料"],
+  [/food\s*&?\s*drink|dining|restaurant|groceries|grocery|food/i, "餐饮"],
+  [/petrol|fuel|transport|travel|parking|toll|ride/i, "交通"],
+  [/shopping|fashion|clothing|apparel/i, "购物"],
+  [/entertainment|movie|game/i, "娱乐"],
+  [/bills?|utilities|rent|housing/i, "账单"],
+  [/household|grocery|daily/i, "日用"],
 ];
 
 const MONTHS: Record<string, number> = {
@@ -228,7 +231,7 @@ function bankCategory(text: string): string | null {
  * （用户改过分类的商家优先级最高，那一步在数据库的 capture_transaction 里做。）
  */
 export function guessCategory(text: string, merchant: string | null = null): string {
-  return bankCategory(text) ?? identifyMerchant(merchant)?.category ?? "其他支出";
+  return bankCategory(text) ?? identifyMerchant(merchant)?.category ?? "其他";
 }
 
 /** 钱是进来还是出去：先看金额前面的 + / -，再看画面上的字 */
@@ -252,7 +255,7 @@ const INCOME_RULES: [RegExp, string][] = [
 
 export function guessIncome(text: string): { label: string; known: boolean } {
   for (const [re, label] of INCOME_RULES) if (re.test(text)) return { label, known: true };
-  return { label: "其他收入", known: false };
+  return { label: "收入", known: false };
 }
 
 function needsAsking(text: string, merchant: string | null): ParsedReceipt["ask"] {
@@ -438,7 +441,7 @@ export function parseReceiptList(text: string, today: Date = new Date()): ListEn
       type: r.type,
       amount: r.amount,
       merchant: known?.name ?? raw,
-      categoryLabel: known?.category ?? "其他支出",
+      categoryLabel: known?.category ?? "其他",
       ask: !known ? ("unknown" as const) : known.askEveryTime ? ("mixed" as const) : null,
       occurredOn: dateAt(r.index),
     };

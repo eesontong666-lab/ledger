@@ -18,7 +18,8 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[480px] px-5"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}
     >
-      <div className="flex items-center justify-around rounded-full border border-white/10 bg-[#1a1d26]/85 px-2 py-2.5 shadow-[0_10px_30px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+      {/* 不用 backdrop-blur。iOS Safari 上，固定底栏的模糊会让长列表滚动一卡一卡，滑过的行还会画不出来。 */}
+      <div className="flex items-center justify-around rounded-full border border-white/10 bg-[#1a1d26] px-2 py-2.5 shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
         {TABS.map((tab) => {
           const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           return (
@@ -30,11 +31,7 @@ export function BottomNav() {
               className="flex h-11 w-14 items-center justify-center rounded-full transition active:scale-90"
             >
               <span
-                className={`text-[26px] leading-none transition ${
-                  active
-                    ? "scale-110 drop-shadow-[0_0_10px_rgba(255,140,90,0.55)]"
-                    : "opacity-55 grayscale"
-                }`}
+                className={`text-[26px] leading-none ${active ? "scale-110" : "opacity-45"}`}
               >
                 {tab.icon}
               </span>
