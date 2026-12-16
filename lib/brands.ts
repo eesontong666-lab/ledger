@@ -1,7 +1,8 @@
 // 内置的常见商家名单（以马来西亚为主）。认出来之后：
 //   1) 把银行那种乱七八糟的商户名（"MCDONALDS-SS15 DT 1010349"）换成干净的品牌名
 //   2) 直接知道它属于哪个分类
-// 分类只有 衣 / 食 / 住 / 行 / 其他支出。名单里没有的商家，靠用户改一次分类后记住（merchant_rules）。
+// 分类用：奶茶/饮料、餐饮、交通、购物、娱乐、账单、日用、转账给人、其他。
+// 名单里写的还是旧的 食/衣/住/行，认出来之后再映射过去。认不出的商家，用户改一次就记住。
 // 比对前会先去掉撇号、把各种符号变成空格，所以 "McDonald's"、"MC DONALDS"、"MCDONALDS-SS15" 都一样。
 
 // name 是 null 的：只用来判断分类，商家名字保留截图上原本的（例如某个停车场的名字）
@@ -118,6 +119,12 @@ export const BRANDS: Brand[] = [
   // ---------- 行：车子保养 ----------
   [/\bjpj\b|puspakom|road ?tax|my ?eg/, null, "行"],
   [/tayar|\btyre\b|bengkel|car ?wash|auto ?service|perodua service|proton service/, null, "行"],
+  // ---------- 娱乐 ----------
+  [/netflix/, "Netflix", "娱乐"],
+  [/spotify/, "Spotify", "娱乐"],
+  [/\bsteam\b/, "Steam", "娱乐"],
+  [/\bgsc\b|tgv cinemas?|\btgv\b|mmcineplex|cinema/, null, "娱乐"],
+  [/youtube premium|apple music|iqiyi|wetv|viu\b/, null, "娱乐"],
   // ---------- 住：水电 / 网络 / 电话 ----------
   [/\btnb\b|tenaga nasional|my ?tnb/, null, "住"],
   [/air selangor|syabas|\bpba\b|ranhill|\bsaj\b|pengurusan air/, null, "住"],
@@ -179,6 +186,23 @@ const GENERIC: [RegExp, string][] = [
   [/fashion|boutique|butik|apparel|clothing|shoes|kasut|\bmall\b|departmental|服饰|商场/, "衣"],
 ];
 
+const DRINK = /tealive|chagee|gong ?cha|chatime|mixue|starbucks|zus|coffee bean|luckin|dunkin|kopi kenangan|the alley|koi the|boba|bubble tea|奶茶/;
+const DAILY = /family ?mart|7 ?eleven|99 ?speed|kk super|my ?news|emart ?24|watsons|guardian|mr ?diy|daiso/;
+const BILL = /unifi|maxis|celcom|digi|u ?mobile|astro|tnb|tenaga|syabas|air selangor|indah water|time fibre|time internet|yes 4g|gas malaysia|\bsewa\b|\brental\b|\brent\b/;
+
+/** 旧的衣食住行，映射成现在用的分类。 */
+function toSpendingCategory(category: string, text: string): string {
+  if (DRINK.test(text)) return "奶茶/饮料";
+  if (DAILY.test(text)) return "日用";
+  if (category === "娱乐" || /netflix|spotify|cinema|steam/.test(text)) return "娱乐";
+  if (category === "食") return "餐饮";
+  if (category === "行") return "交通";
+  if (category === "衣") return "购物";
+  if (category === "住") return BILL.test(text) ? "账单" : "日用";
+  if (category === "其他支出") return "其他";
+  return category;
+}
+
 function normalize(name: string): string {
   return name
     .toLowerCase()
@@ -201,10 +225,10 @@ export function identifyMerchant(merchant: string | null): Identified | null {
   const text = normalize(merchant);
   if (!text) return null;
   for (const [pattern, name, category, askEveryTime] of BRANDS) {
-    if (pattern.test(text)) return { name, category, askEveryTime: askEveryTime === true };
+    if (pattern.test(text)) return { name, category: toSpendingCategory(category, text), askEveryTime: askEveryTime === true };
   }
   for (const [pattern, category] of GENERIC) {
-    if (pattern.test(text)) return { name: null, category, askEveryTime: false };
+    if (pattern.test(text)) return { name: null, category: toSpendingCategory(category, text), askEveryTime: false };
   }
   return null;
 }

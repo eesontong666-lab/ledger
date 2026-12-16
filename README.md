@@ -11,7 +11,7 @@ A phone-only bookkeeping app for iPhone: double-tap the back of the phone on a p
 - 🏷️ 分类可以自己加 / add your own categories
 - 🏦 有好几个账户时，记账后会问你是用哪一个付的 / asks which account you paid with
 - 💱 外币（USD、USDT、SGD…）自动按消费当天的汇率换成马币 / foreign currencies converted to RM
-- 👕🍜🏠🚗 分类：衣、食、住、行、其他
+- 🧋🍜🚗🛍️ 分类：奶茶/饮料、餐饮、交通、购物、娱乐、账单、日用、转账给人、其他。自己户口之间是内部转账，不算支出
 - 🏦 银行账户、投资、负债，各自的进出记录
 - 🔀 收入按比例自动分进各账户 / income split across accounts
 - 🎯 储蓄目标可以绑定账户，实时看进度
@@ -84,3 +84,21 @@ npm run dev
 ```
 
 需要 `.env.local`：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`。
+
+## 导入历史流水 · Import a statement
+
+流水和账户余额不要提交到这个公开仓库，也不要放进会被网站公开访问的目录。文件留在自己电脑上，用脚本写进数据库。可以重复跑，同一笔 id 不会记两次。
+
+Keep the CSV and the accounts file off git and off any public folder. The script writes them into the database. Running it again updates the same ids and does not add duplicates.
+
+```bash
+POSTGRES_URL="postgres://..." node scripts/import-ledger.mjs \
+  --ledger /path/to/ledger.csv \
+  --accounts /path/to/accounts.json
+```
+
+先加 `--dry-run` 只检查、不写入。连接串用 Vercel 里 Supabase 的 `POSTGRES_URL`（或 `DATABASE_URL`）。不填 `LEDGER_USER_ID` 时，用已经设过密码的那个人。
+
+余额按 JSON 里的 `balance_as_of`（默认 2026-11-30）写成当天结束时的数字。如果这个户口已经有更晚的交易，脚本不会改它的余额。
+
+捷径不用改。截图还是 POST `{ "text": "...", "v": "2" }` 到原来的 `/api/capture/<token>`。认不出户口时通知里会让你选一次，选过就记住。自己户口之间的转账如果只认出一边，另一边打开 App 选。

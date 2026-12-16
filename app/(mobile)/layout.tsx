@@ -8,10 +8,11 @@ import { AppLock } from "@/components/mobile/AppLock";
 export default function MobileLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <style>{`html,body{background:#11131a;color-scheme:dark}`}</style>
+      <style>{`html,body{background:#11131a;color-scheme:dark;height:auto;min-height:100%}
+.tx-row{content-visibility:auto;contain-intrinsic-size:auto 84px}`}</style>
       <AppLock>
         <div
-          className="mx-auto min-h-dvh w-full max-w-[480px] bg-[#11131a] px-4 text-white"
+          className="mx-auto min-h-dvh w-full max-w-[480px] touch-manipulation bg-[#11131a] px-4 text-white"
           style={{
             paddingTop: "max(env(safe-area-inset-top), 16px)",
             paddingBottom: "calc(env(safe-area-inset-bottom) + 110px)",

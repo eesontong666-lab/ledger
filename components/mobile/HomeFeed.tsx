@@ -18,6 +18,10 @@ export type FeedItem = {
   original?: string | null;
   /** 转账（转给朋友、自己户口之间）：余额照变，但不算收入 / 支出 */
   transfer?: boolean;
+  /** 内部转账：Ryt Pocket → 主户口 */
+  route?: string | null;
+  /** 在某个户口的明细里，这笔是进还是出 */
+  flow?: "in" | "out";
 };
 
 export function HomeFeed({
@@ -97,13 +101,14 @@ export function HomeFeed({
                   <Link
                     key={item.id}
                     href={`/tx/${item.id}`}
-                    className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#1c1f28] px-3.5 py-3 active:bg-[#232733]"
+                    className="tx-row flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-[#1c1f28] px-3.5 py-3 active:bg-[#232733]"
                   >
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2a2e3a] text-2xl">
                       {item.emoji}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[15px] font-semibold">{item.title}</p>
+                      {item.route && <p className="truncate text-[12px] text-[#f0a3b3]">{item.route}</p>}
                       <p className="text-[13px] text-white/45">{item.category}</p>
                       {(item.account || item.fromScreenshot || item.original || item.transfer) && (
                         <div className="mt-1 flex gap-1.5">
@@ -128,10 +133,16 @@ export function HomeFeed({
                     </div>
                     <span
                       className={`shrink-0 text-[15px] font-semibold ${
-                        item.transfer ? "text-white/40" : item.type === "income" ? "text-emerald-400" : "text-rose-400"
+                        item.flow === "in"
+                          ? "text-emerald-400"
+                          : item.transfer
+                            ? "text-white/40"
+                            : item.type === "income"
+                              ? "text-emerald-400"
+                              : "text-rose-400"
                       }`}
                     >
-                      {item.type === "income" ? "+" : signed ? "-" : ""}
+                      {item.flow === "in" || (!item.flow && item.type === "income") ? "+" : signed || item.flow === "out" ? "-" : ""}
                       {rm(item.amount)}
                     </span>
                   </Link>

@@ -192,9 +192,14 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
                   <option key={b} value={b} />
                 ))}
               </datalist>
-              <input name="name" required placeholder="户口名称，例如 Savings、Current、StashAway" className={fieldClass} />
+              <input name="name" required placeholder="户口名称，例如 Savings、Ryt Pocket、TNG" className={fieldClass} />
+              <input
+                name="aliases"
+                placeholder="别名，用逗号分开。例如 2996、3749、Main Account"
+                className={fieldClass}
+              />
               <p className="-mt-1 px-1 text-xs leading-relaxed text-white/40">
-                同一间银行有好几个户口：银行填一样的，截图后会先问银行、再问哪一个户口。
+                银行、电子钱包都可以。截图里出现别名、尾号或银行名，就会自动记到这个户口。同一间银行有好几个户口时，截图后会先问银行、再问哪一个。
               </p>
               <input name="balance" inputMode="decimal" placeholder="当前余额 / 市值 RM" className={fieldClass} />
               <SaveButton className={pinkButton}>保存</SaveButton>

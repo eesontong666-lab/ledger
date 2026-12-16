@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { CategoryType } from "@/lib/types";
 import { ASK_ACCOUNT, PROTECTED_CATEGORIES, SPLIT_CHOICE, splitIncome, todayISO } from "@/lib/mobile";
 import { identifyMerchant } from "@/lib/brands";
+import { parseAliases } from "@/lib/accountResolve";
 import { findTime } from "@/lib/statementParser";
 
 async function requireUser() {
@@ -113,24 +114,27 @@ export async function deleteMobileTransaction(id: string) {
   const { supabase, user } = await requireUser();
   const { data: tx } = await supabase
     .from("transactions")
-    .select("amount, type, asset_id")
+    .select("amount, type, asset_id, to_asset_id, is_transfer")
     .eq("id", id)
     .single();
 
   const { error } = await supabase.from("transactions").delete().eq("id", id).eq("user_id", user.id);
   if (error) throw new Error(error.message);
 
+  const undo = async (assetId: string, delta: number) => {
+    const { data: asset } = await supabase.from("assets").select("balance").eq("id", assetId).single();
+    if (!asset) return;
+    await supabase
+      .from("assets")
+      .update({ balance: Number(asset.balance) + delta, updated_at: new Date().toISOString() })
+      .eq("id", assetId)
+      .eq("user_id", user.id);
+  };
   if (tx?.asset_id) {
-    const { data: asset } = await supabase.from("assets").select("balance").eq("id", tx.asset_id).single();
-    if (asset) {
-      const delta = tx.type === "income" ? -Number(tx.amount) : Number(tx.amount);
-      await supabase
-        .from("assets")
-        .update({ balance: Number(asset.balance) + delta, updated_at: new Date().toISOString() })
-        .eq("id", tx.asset_id)
-        .eq("user_id", user.id);
-    }
+    const delta = tx.is_transfer || tx.type !== "income" ? Number(tx.amount) : -Number(tx.amount);
+    await undo(tx.asset_id, delta);
   }
+  if (tx?.to_asset_id) await undo(tx.to_asset_id, -Number(tx.amount));
   revalidateMobile();
 }
 
@@ -184,6 +188,7 @@ export async function createMobileAccount(formData: FormData) {
           bank,
           category: type === "investment" ? "investment" : "savings",
           group_id: type.startsWith("g:") ? type.slice(2) : null,
+          aliases: parseAliases(String(formData.get("aliases") ?? "")),
         });
   if (error) throw new Error(error.message);
   revalidateMobile();
@@ -320,6 +325,7 @@ export async function updateMobileAccount(
             balance,
             updated_at: now,
             ...(formData.has("bank") ? { bank: String(formData.get("bank") ?? "").trim().slice(0, 30) || null } : {}),
+            ...(formData.has("aliases") ? { aliases: parseAliases(String(formData.get("aliases") ?? "")) } : {}),
             ...(type
               ? {
                   category: type === "investment" ? ("investment" as const) : ("savings" as const),
@@ -477,8 +483,43 @@ export async function updateTransactionDetails(id: string, formData: FormData) {
   });
   if (accountError) throw new Error(accountError.message);
 
+  if (formData.has("to_asset_id")) {
+    const { error: toError } = await supabase.rpc("assign_transaction_leg", {
+      p_id: id,
+      p_asset_id: (formData.get("to_asset_id") as string) || null,
+      p_side: "to",
+    });
+    if (toError) throw new Error(toError.message);
+  }
+
   revalidateMobile();
   revalidatePath(`/tx/${id}`);
+}
+
+/** 首页补上转出或转入的户口。选过一次，截图里的那个名字会记成这个户口的别名。 */
+export async function assignTransactionLeg(id: string, side: "from" | "to", formData: FormData) {
+  const { supabase } = await requireUser();
+  const assetId = (formData.get("asset_id") as string) || null;
+  const { error } = await supabase.rpc("assign_transaction_leg", { p_id: id, p_asset_id: assetId, p_side: side });
+  if (error) throw new Error(error.message);
+  revalidateMobile();
+  revalidatePath(`/tx/${id}`);
+}
+
+/** 这个月的一笔生活费。支出从里面扣，内部转账和收入不扣。 */
+export async function setMonthAllowance(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const amount = Number(String(formData.get("amount") ?? "").replace(/,/g, ""));
+  const ym = String(formData.get("month") ?? "");
+  if (!Number.isFinite(amount) || amount < 0) throw new Error("请填这个月的预算");
+  if (!/^\d{4}-\d{2}$/.test(ym)) throw new Error("月份不对");
+  const { error } = await supabase.from("month_allowances").upsert(
+    { user_id: user.id, month: `${ym}-01`, amount: Math.round(amount * 100) / 100 },
+    { onConflict: "user_id,month" },
+  );
+  if (error) throw new Error(error.message);
+  revalidateMobile();
+  revalidatePath("/stats");
 }
 
 /** 截图记到的进账（别人转钱给你、退款）存到哪个账户；空 = 跟付款的设定一样 */
