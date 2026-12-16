@@ -1,0 +1,68 @@
+# 每天把 BingX、IBKR、Tiger 的余额和出入金写进账本。
+# 公开仓库的 GitHub Actions 免费，一天一次，也可以手动跑。
+# 不会部署网站，也不会把仓库改成私有。
+# 缺哪一家的钥匙就跳过那一家，不会把余额清零。
+name: Sync broker balances
+
+on:
+  schedule:
+    # 06:30 Asia/Kuala_Lumpur, after the US cash session close
+    - cron: "30 22 * * *"
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: broker-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  sync:
+    needs: test
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Sync balances
+        run: node scripts/sync-brokers.mjs
+        env:
+          SUPABASE_URL: https://dssawvhibajgjidmtvpd.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LEDGER_USER_ID: ${{ secrets.LEDGER_USER_ID }}
+          LEDGER_USER_EMAIL: ${{ secrets.LEDGER_USER_EMAIL }}
+          BINGX_API_KEY: ${{ secrets.BINGX_API_KEY }}
+          BINGX_API_SECRET: ${{ secrets.BINGX_API_SECRET }}
+          IBKR_FLEX_TOKEN: ${{ secrets.IBKR_FLEX_TOKEN }}
+          IBKR_FLEX_QUERY_ID: ${{ secrets.IBKR_FLEX_QUERY_ID }}
+          IBKR_ACCOUNT: ${{ secrets.IBKR_ACCOUNT }}
+          IBKR_FLEX_DAYS: ${{ secrets.IBKR_FLEX_DAYS }}
+          TIGER_ID: ${{ secrets.TIGER_ID }}
+          TIGER_PRIVATE_KEY: ${{ secrets.TIGER_PRIVATE_KEY }}
+          TIGER_ACCOUNT: ${{ secrets.TIGER_ACCOUNT }}
+          TIGER_LICENSE: ${{ secrets.TIGER_LICENSE }}
+          TIGER_SERVER_URL: ${{ secrets.TIGER_SERVER_URL }}
+          TIGER_ACCOUNT_KIND: ${{ secrets.TIGER_ACCOUNT_KIND }}
+          BINGX_ACCOUNT_TYPE: ${{ secrets.BINGX_ACCOUNT_TYPE }}
+          BINGX_INNER_COINS: ${{ secrets.BINGX_INNER_COINS }}
+          BROKER_HISTORY_DAYS: ${{ secrets.BROKER_HISTORY_DAYS }}
